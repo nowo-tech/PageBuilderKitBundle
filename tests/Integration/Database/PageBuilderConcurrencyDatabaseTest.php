@@ -368,7 +368,6 @@ final class PageBuilderConcurrencyDatabaseTest extends TestCase
             $this->documents->saveDocument($first, $this->grapes('<p>late</p>'), []);
             self::fail('The save must meet the lock.');
         } catch (TransientStorageFailure $failure) {
-            assert($this->kernel instanceof HttpKernelInterface);
             $event = new ExceptionEvent($this->kernel, $request, HttpKernelInterface::MAIN_REQUEST, $failure);
             $listener->onException($event);
         }
