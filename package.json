@@ -24,7 +24,7 @@
     "jsdom": "^31.0.1",
     "only-allow": "^1.2.2",
     "typescript": "~7.0.2",
-    "vite": "^8.4.0",
+    "vite": "^8.4.1",
     "vitest": "^5.1.2"
   },
   "description": "Build and unit tests of the Page Builder Kit Bundle TypeScript (GrapesJS canvas, inline edit, admin media picker)"

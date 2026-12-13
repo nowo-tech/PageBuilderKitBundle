@@ -7,6 +7,7 @@ namespace Nowo\PageBuilderKitBundle\Tests\Unit\Persistence;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\PostFlushEventArgs;
+use Nowo\PageBuilderKitBundle\Controller\Admin\PageDocumentApiController;
 use Nowo\PageBuilderKitBundle\Event\PageCreatedEvent;
 use Nowo\PageBuilderKitBundle\Persistence\PageBuilderOutbox;
 use Nowo\PageBuilderKitBundle\Persistence\PageBuilderTransaction;
@@ -158,7 +159,7 @@ final class PageBuilderTransactionTest extends TestCase
         $stack->pop();
 
         $adminRequest = Request::create('/admin/page-builder');
-        $adminRequest->attributes->set('_controller', 'Nowo\\PageBuilderKitBundle\\Controller\\Admin\\PageDocumentApiController::publish');
+        $adminRequest->attributes->set('_controller', PageDocumentApiController::class . '::publish');
         $stack->push($adminRequest);
         self::assertTrue($transaction->flushesItself());
 

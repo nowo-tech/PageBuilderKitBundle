@@ -10,6 +10,7 @@ use Doctrine\DBAL\Exception\DeadlockException;
 use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\DBAL\Exception\LockWaitTimeoutException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Nowo\PageBuilderKitBundle\Controller\Admin\PageDocumentApiController;
 use Nowo\PageBuilderKitBundle\EventListener\PageBuilderConflictListener;
 use Nowo\TransactionContract\TransientStorageFailure;
 use Nowo\TransactionDoctrine\ConflictCode;
@@ -165,7 +166,7 @@ final class PageBuilderConflictListenerTest extends TestCase
     public function testJsonRequestsGetTheBundleJsonShapeWithTheCode(array $server): void
     {
         $request = Request::create('/admin/page-builder/pages/home/document', 'POST', server: $server);
-        $request->attributes->set('_controller', 'Nowo\\PageBuilderKitBundle\\Controller\\Admin\\PageDocumentApiController::saveDocument');
+        $request->attributes->set('_controller', PageDocumentApiController::class . '::saveDocument');
         $event = $this->event(new DeadlockException(self::driverError('Deadlock', '40001', 1213), null), $request);
         new PageBuilderConflictListener(new ConflictResponsePolicy(503, 3))->onException($event);
 
@@ -227,7 +228,7 @@ final class PageBuilderConflictListenerTest extends TestCase
     private function request(): Request
     {
         $request = Request::create('/admin/page-builder/pages/home/publish', 'POST');
-        $request->attributes->set('_controller', 'Nowo\\PageBuilderKitBundle\\Controller\\Admin\\PageDocumentApiController::publish');
+        $request->attributes->set('_controller', PageDocumentApiController::class . '::publish');
 
         return $request;
     }
