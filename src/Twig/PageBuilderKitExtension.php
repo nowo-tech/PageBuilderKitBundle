@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Nowo\PageBuilderKitBundle\Twig;
 
+use Nowo\PageBuilderKitBundle\Html\HtmlAttributes;
 use Nowo\PageBuilderKitBundle\Html\PublicHtmlHardener;
 use Nowo\PageBuilderKitBundle\Security\Html\SafeUrl;
 use Nowo\PageBuilderKitBundle\Security\PageBuilderKitAccessCheckerInterface;
@@ -51,6 +52,8 @@ final class PageBuilderKitExtension extends AbstractExtension
             new TwigFilter('pbk_harden_css', $this->publicHtmlHardener->hardenCss(...), ['is_safe' => ['html']]),
             // URL fields printed in href / src (also values stored before the normalizer refused unsafe schemes).
             new TwigFilter('pbk_safe_url', SafeUrl::filter(...)),
+            // 2.2: attributes of the public <html> (public.html_attributes): safe names only, escaped values.
+            new TwigFilter('pbk_html_attrs', HtmlAttributes::render(...), ['is_safe' => ['html']]),
         ];
     }
 

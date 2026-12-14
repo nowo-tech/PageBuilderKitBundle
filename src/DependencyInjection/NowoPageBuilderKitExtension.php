@@ -12,6 +12,7 @@ use Nowo\PageBuilderKitBundle\Debug\NullPageBuilderKitTrace;
 use Nowo\PageBuilderKitBundle\Debug\PageBuilderKitTrace;
 use Nowo\PageBuilderKitBundle\Debug\PageBuilderKitTraceBoundarySubscriber;
 use Nowo\PageBuilderKitBundle\Debug\PageBuilderKitTraceInterface;
+use Nowo\PageBuilderKitBundle\DependencyInjection\Compiler\CanvasStylesProviderPass;
 use Nowo\PageBuilderKitBundle\DependencyInjection\Compiler\PageBuilderPrivateEntityManagerPass;
 use Nowo\PageBuilderKitBundle\DependencyInjection\Configuration as BundleConfiguration;
 use Nowo\PageBuilderKitBundle\Entity\BuilderPage;
@@ -195,6 +196,19 @@ final class NowoPageBuilderKitExtension extends Extension implements PrependExte
         $container->setParameter('nowo_page_builder_kit.web_ui.path_prefix', $config['web_ui']['path_prefix']);
         $container->setParameter('nowo_page_builder_kit.web_ui.layout_template', $config['web_ui']['layout_template']);
         $container->setParameter('nowo_page_builder_kit.web_ui.templates', $config['web_ui']['templates']);
+        // 2.2: deep links / embed, content panels, list key link, host canvas assets; public page options.
+        $container->setParameter('nowo_page_builder_kit.web_ui.deep_links', (bool) $config['web_ui']['deep_links']);
+        $container->setParameter('nowo_page_builder_kit.web_ui.embed_layout_template', $this->optionalServiceId($config['web_ui']['embed_layout_template']));
+        $container->setParameter('nowo_page_builder_kit.web_ui.canvas_assets_template', $config['grapesjs']['loader'] === GrapesJsFrontendConfig::LOADER_HOST
+            ? $this->optionalServiceId($config['web_ui']['canvas_assets_template'])
+            : null);
+        $container->setParameter('nowo_page_builder_kit.web_ui.content_panels', (string) $config['web_ui']['content_panels']);
+        $container->setParameter('nowo_page_builder_kit.web_ui.list_key_link', (bool) $config['web_ui']['list_key_link']);
+        $container->setParameter('nowo_page_builder_kit.public.include_canvas_styles', (bool) $config['public']['include_canvas_styles']);
+        $container->setParameter('nowo_page_builder_kit.public.grapes_page_title', (bool) $config['public']['grapes_page_title']);
+        $container->setParameter('nowo_page_builder_kit.public.html_attributes', $config['public']['html_attributes']);
+        $container->setParameter('nowo_page_builder_kit.public.field_modal.locale_tabs', (bool) $config['public']['field_modal']['locale_tabs']);
+        $container->setParameter('nowo_page_builder_kit.grapesjs.locale_layout', (string) $config['grapesjs']['locale_layout']);
         $container->setParameter('nowo_page_builder_kit.seo.site_name', $config['seo']['site_name']);
         $container->setParameter('nowo_page_builder_kit.seo.default_og_image', $config['seo']['default_og_image']);
         $container->setParameter('nowo_page_builder_kit.seo.canonical_base_url', $config['seo']['canonical_base_url']);
@@ -258,7 +272,15 @@ final class NowoPageBuilderKitExtension extends Extension implements PrependExte
             ->setArgument('$assetEmbedAsBase64', (bool) $grapesConfig['asset_embed_as_base64'])
             ->setArgument('$assetsUploadEnabled', (bool) $grapesConfig['assets_upload']['enabled'])
             ->setArgument('$twigEnabled', (bool) $grapesConfig['twig']['enabled'])
-            ->setArgument('$twigCanvasHelpers', (bool) $grapesConfig['twig']['canvas_helpers']);
+            ->setArgument('$twigCanvasHelpers', (bool) $grapesConfig['twig']['canvas_helpers'])
+            ->setArgument('$canvasStylesProvider', $this->optionalServiceId($grapesConfig['canvas_styles_provider']) !== null
+                ? new Reference((string) $grapesConfig['canvas_styles_provider'])
+                : null)
+            ->setArgument('$localeLayout', (string) $grapesConfig['locale_layout'])
+            ->setArgument('$loader', (string) $grapesConfig['loader'])
+            ->setArgument('$blockTokens', (bool) $grapesConfig['block_tokens'])
+            ->setArgument('$embedHeight', (string) $grapesConfig['embed_height']);
+        $container->setParameter(CanvasStylesProviderPass::PARAMETER, $this->optionalServiceId($grapesConfig['canvas_styles_provider']));
 
         $this->registerAssetUpload($container, $grapesConfig['assets_upload']);
 
@@ -269,7 +291,8 @@ final class NowoPageBuilderKitExtension extends Extension implements PrependExte
         if ($container->hasDefinition(PageRenderProvider::class)) {
             $container->getDefinition(PageRenderProvider::class)
                 ->setArgument('$twigContextProviders', new TaggedIteratorArgument('nowo_page_builder_kit.grapes_twig_context'))
-                ->setArgument('$trace', new Reference(PageBuilderKitTraceInterface::class));
+                ->setArgument('$trace', new Reference(PageBuilderKitTraceInterface::class))
+                ->setArgument('$sharedLocaleLayout', $grapesConfig['locale_layout'] === GrapesJsFrontendConfig::LOCALE_LAYOUT_SHARED);
         }
 
         // The only Twig context provider port since 2.0 (PageRenderProvider calls getPageContext() on it).

@@ -45,6 +45,7 @@ final readonly class PageBuilderKitAdminAccessSubscriber implements EventSubscri
         'admin_page_builder_content'              => [PageBuilderCapability::Content->value, PageBuilderCapability::Layout->value],
         'admin_page_builder_content_schema'       => PageBuilderCapability::Layout->value,
         'admin_page_builder_field_save'           => PageBuilderCapability::Content->value,
+        'admin_page_builder_field_get'            => PageBuilderCapability::Content->value,
         'admin_page_builder_templates'            => PageBuilderCapability::Templates->value,
         'admin_page_builder_templates_save'       => PageBuilderCapability::Templates->value,
         'admin_page_builder_templates_apply'      => PageBuilderCapability::Templates->value,

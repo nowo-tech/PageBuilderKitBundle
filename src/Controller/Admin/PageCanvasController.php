@@ -14,6 +14,7 @@ use Nowo\PageBuilderKitBundle\Service\GrapesDocumentSanitizer;
 use Nowo\PageBuilderKitBundle\Service\GrapesJsFrontendConfig;
 use Nowo\PageBuilderKitBundle\Ui\PageBuilderKitPageFactory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
@@ -37,7 +38,7 @@ final class PageCanvasController extends AbstractController
     }
 
     #[Route('/pages/{pageKey}/canvas', name: 'admin_page_builder_canvas', requirements: ['pageKey' => '[a-z0-9_-]+'], methods: ['GET'])]
-    public function canvas(string $pageKey): Response
+    public function canvas(string $pageKey, Request $request): Response
     {
         $page = $this->pageRepository->findOneByPageKey($pageKey);
         if (!$page instanceof BuilderPage) {
@@ -64,8 +65,21 @@ final class PageCanvasController extends AbstractController
         $schema                        = $this->contentFieldsNormalizer->normalizeSchema($structure['fields'] ?? []);
         $grapesConfig['contentFields'] = $this->buildContentFieldCatalog($schema);
 
+        // 2.2: deep links (web_ui.deep_links) — embed height, section focus, Back to ?return=.
+        $options = $this->pageFactory->requestOptions($request);
+        if ($options->embed) {
+            $grapesConfig['height'] = $this->grapesJsFrontendConfig->embedHeight();
+        }
+        $shared = $this->grapesJsFrontendConfig->isSharedLocaleLayout();
+
         return $this->render($this->pageFactory->template('canvas'), $this->pageFactory->context([
-            'page'                   => $this->pageFactory->canvas($page),
+            'page'                   => $this->pageFactory->canvas($page, $options),
+            'request_options'        => $options,
+            'focus_section'          => $options->section,
+            'shared_locale_layout'   => $shared,
+            'content_url'            => $shared ? $this->pageFactory->contentUrl($pageKey, $options) : null,
+            'block_tokens'           => $this->grapesJsFrontendConfig->blockTokens(),
+            'canvas_assets_template' => $this->pageFactory->canvasAssetsTemplate(),
             'builder_page'           => $page,
             'page_key'               => $pageKey,
             'locales'                => $this->builderLocales->getAll(),

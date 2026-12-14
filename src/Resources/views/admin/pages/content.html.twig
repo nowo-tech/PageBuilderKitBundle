@@ -11,6 +11,9 @@
   Data block filled: nowo_ui_settings_section (schema: field table + add form; values: locale tabs + values form with
   the media picker on image fields). nowo_ui_modals: the media library <dialog> (UiKit `dialog` partial).
   Scripts: page-builder-admin.js (upload + library picker; no inline script).
+  2.2 (optional, off by default): request_options (Ui\AdminRequestOptions: embed / return / section / panel, kept by
+  the locale tabs) and content_tabs (web_ui.content_panels: tabs — page.current is the panel; the value fields get a
+  required mark and a "Details" disclosure with the type, the key and the [[fields.key]] token; UiKit slots only).
 #}
 {% extends '@NowoUiKit/page/settings.html.twig' %}
 {% trans_default_domain 'NowoPageBuilderKitBundle' %}
@@ -42,9 +45,11 @@
             {{ include(nowo_ui_partial('section_form', _b), {form: section.form, submit_label: section.submitLabel, bundle: _b, nowo_ui_page_type: nowo_ui_page_type}, false) }}
         {% endif %}
     {% elseif section.id == 'values' %}
+{% set _cards = content_tabs|default(false) %}
+{% set _q = request_options is defined and request_options ? request_options.query()|merge(request_options.panel ? {panel: request_options.panel} : {}) : {} %}
         {% set _tabs = [] %}
         {% for locale in locales %}
-            {% set _tabs = _tabs|merge([{label: locale|upper, href: path('admin_page_builder_content', {pageKey: pageKey, locale: locale}), current: locale == active_locale}]) %}
+            {% set _tabs = _tabs|merge([{label: locale|upper, href: path('admin_page_builder_content', {pageKey: pageKey, locale: locale}|merge(_q)), current: locale == active_locale}]) %}
         {% endfor %}
         {{ include(nowo_ui_partial('tabs', _b), {items: _tabs, aria_label: 'admin.content.locales'|trans, bundle: _b, region: 'locales', level: 'secondary'}, false) }}
         {% set values_form = section.form %}
@@ -57,9 +62,13 @@
                 {% for field in schema %}
                     {% set current = fieldValues[active_locale][field.key]|default(field.default|default(field.type == 'bool' ? false : '')) %}
                     <fieldset class="{{ nowo_ui_class('section', _b) }} pbk-content-field" data-pbk-field-key="{{ field.key }}">
+{% if _cards %}
+                        {% if field.required|default(false) %}<span class="{{ nowo_ui_class('badge_warning', _b) }}" data-pbk-required>{{ 'admin.content.field_required'|trans }}</span>{% endif %}
+{% else %}
                         {% if labels_locale is not null and labels_locale[field.key] is defined %}
                             {{ form_row(labels_locale[field.key], {label: 'admin.content.field_label_locale'|trans({'%locale%': active_locale}), translation_domain: false}) }}
                         {% endif %}
+{% endif %}
                         {% if values_locale is not null and values_locale[field.key] is defined %}
                             {% if field.type == 'image' %}
                                 {{ form_row(values_locale[field.key]) }}
@@ -91,6 +100,19 @@
                                 {{ form_row(values_locale[field.key]) }}
                             {% endif %}
                         {% endif %}
+{% if _cards %}
+                        <details class="pbk-content-field__details" data-pbk-field-details>
+                            <summary>{{ 'admin.content.field_details'|trans }}</summary>
+                            <p class="{{ nowo_ui_class('muted', _b) }}">
+                                <span class="{{ nowo_ui_class('badge_neutral', _b) }}">{{ field.type }}</span>
+                                <code class="{{ nowo_ui_class('code', _b) }}">{{ field.key }}</code>
+                                <code class="{{ nowo_ui_class('code', _b) }}" title="{{ 'admin.content.binding_token'|trans }}">[[fields.{{ field.key }}]]</code>
+                            </p>
+                            {% if labels_locale is not null and labels_locale[field.key] is defined %}
+                                {{ form_row(labels_locale[field.key], {label: 'admin.content.field_label_locale'|trans({'%locale%': active_locale}), translation_domain: false}) }}
+                            {% endif %}
+                        </details>
+{% endif %}
                     </fieldset>
                 {% endfor %}
                 {% if labels_locale is not null %}{% do labels_locale.setRendered %}{% endif %}

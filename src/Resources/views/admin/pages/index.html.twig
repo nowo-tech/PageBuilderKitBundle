@@ -4,7 +4,8 @@
   status, engine (priority 2); rows = list<BuilderPage>; row actions by capability: Edit (canvas, or the classic
   sections editor), Content, SEO, Export, Duplicate (POST form behind a dialog asking the new key) and Revisions;
   Pagination (50 per page); EmptyState admin.pages.empty). Also: engines (page key => grapesjs | classic),
-  create_form (FormView, null without the layout capability), pages, current_page, total_pages, duplicate_forms.
+  create_form (FormView, null without the layout capability), pages, current_page, total_pages, duplicate_forms;
+  2.2: key_links (page key => main editor URL, web_ui.list_key_link; empty by default).
   Data blocks filled: nowo_ui_list_row (cells), nowo_ui_list_after (the "Create page" card).
 #}
 {% extends '@NowoUiKit/page/list.html.twig' %}
@@ -14,7 +15,11 @@
     {% set _b = page.bundle %}
     {% set _cell = nowo_ui_class('table_cell', _b) %}
     {% set _engine = engines[row.pageKey]|default('classic') %}
+{% if key_links[row.pageKey] is defined %}
+    <td class="{{ _cell }}" data-label="{{ 'admin.pages.col_key'|trans }}" data-required="1"><a href="{{ key_links[row.pageKey] }}" data-testid="pbk-key-link"><code class="{{ nowo_ui_class('code', _b) }}">{{ row.pageKey }}</code></a></td>
+{% else %}
     <td class="{{ _cell }}" data-label="{{ 'admin.pages.col_key'|trans }}" data-required="1"><code class="{{ nowo_ui_class('code', _b) }}">{{ row.pageKey }}</code></td>
+{% endif %}
     <td class="{{ _cell }}" data-label="{{ 'admin.pages.col_status'|trans }}">
         <span class="{{ nowo_ui_class(row.status.value == 'published' ? 'badge_success' : 'badge_neutral', _b) }}">{{ ('admin.status.' ~ row.status.value)|trans }}</span>
     </td>

@@ -49,14 +49,66 @@ final readonly class PageBuilderKitPages
     /** A layout that defines this block renders the UiKit canonical blocks. */
     private const string CANONICAL_BLOCK = 'nowo_ui_page_header';
 
+    /** `web_ui.content_panels` (2.2): schema and values stacked (default). */
+    public const string CONTENT_PANELS_SECTIONS = 'sections';
+
+    /** `web_ui.content_panels` (2.2): a UiKit tab row Values | Schema. */
+    public const string CONTENT_PANELS_TABS = 'tabs';
+
     /**
      * @param array<string, string> $templates `web_ui.templates` (page id => template)
+     * @param string|null $embedLayoutTemplate `web_ui.embed_layout_template` (2.2): layout of the embed mode
+     * @param bool $deepLinks `web_ui.deep_links` (2.2): ?embed / ?return / ?section are honoured
+     * @param string $contentPanels `web_ui.content_panels` (2.2)
+     * @param bool $listKeyLink `web_ui.list_key_link` (2.2)
+     * @param string|null $canvasAssetsTemplate `web_ui.canvas_assets_template` with `grapesjs.loader: host` (2.2)
      */
     public function __construct(
         private ?string $layoutTemplate = null,
         private array $templates = [],
         private ?Environment $twig = null,
+        private ?string $embedLayoutTemplate = null,
+        private bool $deepLinks = false,
+        private string $contentPanels = self::CONTENT_PANELS_SECTIONS,
+        private bool $listKeyLink = false,
+        private ?string $canvasAssetsTemplate = null,
     ) {
+    }
+
+    /** Whether the admin pages honour ?embed, ?return and ?section (`web_ui.deep_links`). */
+    public function deepLinks(): bool
+    {
+        return $this->deepLinks;
+    }
+
+    /** Whether the content page shows Values and Schema as tabs (`web_ui.content_panels: tabs`). */
+    public function contentTabs(): bool
+    {
+        return $this->contentPanels === self::CONTENT_PANELS_TABS;
+    }
+
+    /** Whether the list links each page key to its main editor (`web_ui.list_key_link`). */
+    public function listKeyLink(): bool
+    {
+        return $this->listKeyLink;
+    }
+
+    /** Template with the host canvas assets (`grapesjs.loader: host`), null with the kit loader. */
+    public function canvasAssetsTemplate(): ?string
+    {
+        return $this->canvasAssetsTemplate;
+    }
+
+    /**
+     * Layout of a page: in embed mode `web_ui.embed_layout_template` when set, else {@see self::layout()}.
+     */
+    public function pageLayout(bool $embed = false): ?string
+    {
+        if ($embed && $this->embedLayoutTemplate !== null && $this->embedLayoutTemplate !== '') {
+            return $this->embedLayoutTemplate;
+        }
+
+        return $this->layout();
     }
 
     /**

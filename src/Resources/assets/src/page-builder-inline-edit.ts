@@ -26,6 +26,14 @@ type SaveResponse = {
   value?: unknown;
 };
 
+/** Per-locale values of the open field (2.2 locale tabs): `loaded` from the field API, `values` as edited. */
+type LocaleState = {
+  fieldLocale: string;
+  active: string;
+  loaded: Record<string, unknown> | null;
+  values: Record<string, unknown>;
+};
+
 function initInlineEdit(): void {
   if (window.__pbkInlineEditInit) {
     return;
@@ -42,7 +50,11 @@ function initInlineEdit(): void {
   const bodyEl = modal.querySelector<HTMLElement>('[data-pbk-modal-body]');
   const errorEl = modal.querySelector<HTMLElement>('[data-pbk-modal-error]');
   const saveBtn = modal.querySelector<HTMLButtonElement>('[data-pbk-modal-save]');
+  // 2.2 (public.field_modal.locale_tabs): one tab per locale, switched in place; absent by default.
+  const tabsEl = modal.querySelector<HTMLElement>('[data-pbk-locale-tabs]');
   let activeRoot: HTMLElement | null = null;
+  let activeOptions: string[] = [];
+  let localeState: LocaleState | null = null;
 
   function showError(msg: string): void {
     if (!errorEl) return;
@@ -96,19 +108,88 @@ function initInlineEdit(): void {
     return input.value;
   }
 
+  function readOptions(root: HTMLElement): string[] {
+    try {
+      const parsed: unknown = JSON.parse(root.getAttribute('data-pbk-options') || '[]');
+      return Array.isArray(parsed) ? parsed.map(String) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  /** Marks the active locale tab: UiKit `tab` / `tab_active` slot classes and `aria-current`. */
+  function markTabs(locale: string): void {
+    if (!tabsEl) return;
+    const inactive = tabsEl.getAttribute('data-pbk-class-tab');
+    const active = tabsEl.getAttribute('data-pbk-class-tab-active');
+    tabsEl.querySelectorAll<HTMLElement>('[data-pbk-locale-tab]').forEach((tab) => {
+      const current = tab.getAttribute('data-pbk-locale-tab') === locale;
+      if (active !== null && inactive !== null) {
+        tab.className = current ? active : inactive;
+      }
+      if (current) {
+        tab.setAttribute('aria-current', 'true');
+      } else {
+        tab.removeAttribute('aria-current');
+      }
+    });
+  }
+
+  /** Replaces the modal control with one holding `value` (same type, options and id). */
+  function replaceInput(type: string, value: unknown): void {
+    bodyEl?.querySelector<FieldInput>('#pbk-field-input')?.replaceWith(buildInput(type, value, activeOptions));
+  }
+
+  /** Loads the field in every locale (GET on the save URL) for the locale tabs. */
+  function loadLocales(root: HTMLElement, state: LocaleState): void {
+    const url = root.getAttribute('data-pbk-save-url');
+    if (!url || !tabsEl) return;
+    fetch(url, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+      .then(async (res) => {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return (await res.json()) as { values?: Record<string, unknown> };
+      })
+      .then((data) => {
+        if (localeState !== state || !data || typeof data.values !== 'object' || data.values === null) {
+          return;
+        }
+        const type = root.getAttribute('data-pbk-type') || 'string';
+        const input = bodyEl?.querySelector<FieldInput>('#pbk-field-input');
+        // Keep what the editor already typed in the field locale; take the stored values of the others.
+        state.loaded = { ...data.values };
+        state.values = { ...data.values };
+        if (input) {
+          state.values[state.active] = readInput(type, input);
+        }
+      })
+      .catch(() => {
+        if (localeState === state) {
+          showError(tabsEl.getAttribute('data-pbk-label-load-failed') || 'Load failed');
+        }
+      });
+  }
+
+  function switchLocale(next: string): void {
+    const state = localeState;
+    if (!state || !state.loaded || !activeRoot || !bodyEl || next === state.active) return;
+    const type = activeRoot.getAttribute('data-pbk-type') || 'string';
+    const input = bodyEl.querySelector<FieldInput>('#pbk-field-input');
+    if (input) {
+      state.values[state.active] = readInput(type, input);
+    }
+    state.active = next;
+    replaceInput(type, state.values[next] ?? '');
+    markTabs(next);
+  }
+
   function openEditor(root: HTMLElement): void {
     if (!titleEl || !bodyEl) return;
     activeRoot = root;
     showError('');
     const type = root.getAttribute('data-pbk-type') || 'string';
     const label = root.getAttribute('data-pbk-label') || root.getAttribute('data-pbk-key') || '';
-    let options: string[] = [];
-    try {
-      const parsed: unknown = JSON.parse(root.getAttribute('data-pbk-options') || '[]');
-      options = Array.isArray(parsed) ? parsed.map(String) : [];
-    } catch {
-      options = [];
-    }
+    const options = readOptions(root);
+    activeOptions = options;
     const valueNode = root.querySelector<HTMLElement>('[data-pbk-value]');
     let current: unknown = root.getAttribute('data-pbk-raw-value');
     if (current === null) {
@@ -141,6 +222,12 @@ function initInlineEdit(): void {
     const input = buildInput(type, current, options);
     bodyEl.appendChild(labelEl);
     bodyEl.appendChild(input);
+    if (tabsEl) {
+      const fieldLocale = root.getAttribute('data-pbk-locale') || '';
+      localeState = { fieldLocale, active: fieldLocale, loaded: null, values: {} };
+      markTabs(fieldLocale);
+      loadLocales(root, localeState);
+    }
     modal.hidden = false;
     const dialog = modal as HTMLDialogElement;
     if (typeof dialog.showModal === 'function') {
@@ -201,6 +288,7 @@ function initInlineEdit(): void {
     const csrf = activeRoot.getAttribute('data-pbk-csrf');
     const locale = activeRoot.getAttribute('data-pbk-locale');
     const label = activeRoot.getAttribute('data-pbk-label');
+    const state = localeState;
     let labels: Record<string, string> = {};
     try {
       const parsed: unknown = JSON.parse(activeRoot.getAttribute('data-pbk-labels') || '{}');
@@ -217,13 +305,7 @@ function initInlineEdit(): void {
       labels[locale] = label;
     }
     const required = activeRoot.getAttribute('data-pbk-required') === '1';
-    let options: string[] = [];
-    try {
-      const parsed: unknown = JSON.parse(activeRoot.getAttribute('data-pbk-options') || '[]');
-      options = Array.isArray(parsed) ? parsed.map(String) : [];
-    } catch {
-      options = [];
-    }
+    const options = readOptions(activeRoot);
 
     if (!url) {
       showError('Missing save URL');
@@ -233,41 +315,69 @@ function initInlineEdit(): void {
     saveBtn.disabled = true;
     showError('');
 
-    fetch(url, {
-      method: 'POST',
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-        'X-CSRF-TOKEN': csrf ?? '',
-      },
-      credentials: 'same-origin',
-      body: JSON.stringify({
-        locale,
-        value,
-        type,
-        label,
-        labels,
-        required,
-        options,
-      }),
-    })
-      .then(async (res) => {
+    const post = (postLocale: string | null, postValue: unknown) =>
+      fetch(url, {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          'X-CSRF-TOKEN': csrf ?? '',
+        },
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          locale: postLocale,
+          value: postValue,
+          type,
+          label,
+          labels,
+          required,
+          options,
+        }),
+      }).then(async (res) => {
         const data = (await res.json()) as SaveResponse;
         return { ok: res.ok, status: res.status, data };
-      })
-      .then((result) => {
+      });
+
+    // Locale tabs loaded: save every locale whose value changed (the field locale first, and always), one by one.
+    const queue: Array<[string | null, unknown]> = [];
+    if (state && state.loaded) {
+      state.values[state.active] = value;
+      queue.push([state.fieldLocale, state.values[state.fieldLocale]]);
+      Object.keys(state.values).forEach((other) => {
+        if (other !== state.fieldLocale && state.values[other] !== state.loaded?.[other]) {
+          queue.push([other, state.values[other]]);
+        }
+      });
+    } else {
+      queue.push([locale, value]);
+    }
+
+    let shown: unknown = value;
+    const run = (index: number): Promise<SaveResponse | null> => {
+      if (index >= queue.length) return Promise.resolve(null);
+      const [postLocale, postValue] = queue[index];
+      return post(postLocale, postValue).then((result) => {
+        if (!result.ok) return result.data;
+        if (index === 0) shown = result.data.value;
+        return run(index + 1);
+      });
+    };
+
+    run(0)
+      .then((failure) => {
         saveBtn.disabled = false;
-        if (!result.ok) {
-          showError(result.data.error || 'Save failed');
+        if (failure) {
+          showError(failure.error || 'Save failed');
           return;
         }
         if (activeRoot) {
-          applyValueToDom(activeRoot, type, result.data.value);
+          applyValueToDom(activeRoot, type, shown);
         }
         const dialog = modal as HTMLDialogElement;
         if (typeof dialog.close === 'function') dialog.close();
         modal.hidden = true;
         activeRoot = null;
+        localeState = null;
       })
       .catch(() => {
         saveBtn.disabled = false;
@@ -277,7 +387,8 @@ function initInlineEdit(): void {
 
   document.addEventListener('click', (ev) => {
     const target = ev.target;
-    if (!(target instanceof Element)) return;
+    // A modal removed from the page (re-rendered fragment) no longer edits anything.
+    if (!(target instanceof Element) || !modal.isConnected) return;
     const btn = target.closest('[data-pbk-edit]');
     if (!btn) return;
     const root = btn.closest<HTMLElement>('[data-pbk-field]');
@@ -305,7 +416,17 @@ function initInlineEdit(): void {
 
   modal.addEventListener('close', () => {
     activeRoot = null;
+    localeState = null;
     showError('');
+  });
+
+  tabsEl?.addEventListener('click', (ev) => {
+    const target = ev.target;
+    if (!(target instanceof Element)) return;
+    const tab = target.closest('[data-pbk-locale-tab]');
+    if (!tab) return;
+    ev.preventDefault();
+    switchLocale(tab.getAttribute('data-pbk-locale-tab') || '');
   });
 
   // The modal form never submits natively (saves go through fetch). Replaces the former inline

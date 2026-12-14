@@ -23,8 +23,11 @@ use Nowo\UiKitBundle\View\SettingsSection;
 use Nowo\UiKitBundle\View\ShowPage;
 use Nowo\UiKitBundle\View\Table;
 use Symfony\Component\Form\FormView;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
+use function array_filter;
+use function array_values;
 use function is_string;
 use function strtoupper;
 
@@ -52,6 +55,56 @@ final readonly class PageBuilderKitPageFactory
     public function template(string $page): string
     {
         return $this->pages->template($page);
+    }
+
+    /**
+     * The deep-link options of a request (2.2): all off unless `web_ui.deep_links` is true; `?panel=` only with
+     * `web_ui.content_panels: tabs`.
+     */
+    public function requestOptions(Request $request): AdminRequestOptions
+    {
+        return AdminRequestOptions::fromRequest($request, $this->pages->deepLinks(), $this->pages->contentTabs());
+    }
+
+    /** Whether the content page renders Values and Schema as tabs (`web_ui.content_panels: tabs`, 2.2). */
+    public function contentTabs(): bool
+    {
+        return $this->pages->contentTabs();
+    }
+
+    /** Template with the host canvas assets (`grapesjs.loader: host`, 2.2), else null. */
+    public function canvasAssetsTemplate(): ?string
+    {
+        return $this->pages->canvasAssetsTemplate();
+    }
+
+    /**
+     * Page key links of the list (`web_ui.list_key_link`, 2.2): page key => the canvas for a GrapesJS page when the
+     * user has the layout capability, else the content page (content or layout capability); none without the option.
+     *
+     * @param list<BuilderPage> $pages
+     *
+     * @return array<string, string>
+     */
+    public function keyLinks(array $pages): array
+    {
+        if (!$this->pages->listKeyLink()) {
+            return [];
+        }
+
+        $canLayout = $this->access->canLayout();
+        $canText   = $this->access->canContent();
+        $links     = [];
+        foreach ($pages as $page) {
+            $key = $page->getPageKey();
+            if ($canLayout && self::engine($page) === 'grapesjs') {
+                $links[$key] = $this->url('admin_page_builder_canvas', ['pageKey' => $key]);
+            } elseif ($canText || $canLayout) {
+                $links[$key] = $this->url('admin_page_builder_content', ['pageKey' => $key]);
+            }
+        }
+
+        return $links;
     }
 
     /**
@@ -127,25 +180,35 @@ final readonly class PageBuilderKitPageFactory
      * GrapesJS canvas (unique page): header with SEO, Revisions and Preview; the save / publish / unpublish buttons
      * are script buttons of the canvas toolbar.
      */
-    public function canvas(BuilderPage $page): ShowPage
+    public function canvas(BuilderPage $page, AdminRequestOptions $options = new AdminRequestOptions()): ShowPage
     {
-        $key     = $page->getPageKey();
-        $actions = [$this->seoAction($key)];
-        if ($this->revisionsEnabled) {
-            $actions[] = $this->revisionsAction($key);
+        $key = $page->getPageKey();
+        if ($options->embed) {
+            // 2.2 embed mode: secondary navigation (SEO, revisions, preview, back to list) is hidden; Content keeps
+            // the embed, return and section options.
+            $actions = [$this->contentAction($key, $options)];
+        } else {
+            $actions = [$this->seoAction($key)];
+            if ($this->revisionsEnabled) {
+                $actions[] = $this->revisionsAction($key);
+            }
+            $actions[] = $this->previewAction($key);
         }
-        $actions[] = $this->previewAction($key);
 
         return new ShowPage(
             header: new PageHeader(
-                PageBuilderKitPages::label('admin.canvas.title', ['%key%' => $key]),
-                PageBuilderKitPages::label('admin.canvas.grapes_hint'),
+                $options->section !== null
+                    ? PageBuilderKitPages::label('admin.canvas.title_section', ['%key%' => $key, '%section%' => $options->section])
+                    : PageBuilderKitPages::label('admin.canvas.title', ['%key%' => $key]),
+                $options->section !== null
+                    ? PageBuilderKitPages::label('admin.canvas.section_hint', ['%section%' => $options->section])
+                    : PageBuilderKitPages::label('admin.canvas.grapes_hint'),
                 $actions,
-                back: $this->backToList(),
+                back: $this->back($options),
             ),
             bundle: PageBuilderKitPages::BUNDLE,
-            layout: $this->pages->layout(),
-            attributes: ['data-testid' => 'pbk-canvas-page'],
+            layout: $this->pages->pageLayout($options->embed),
+            attributes: $this->pageAttributes('pbk-canvas-page', $options),
         );
     }
 
@@ -159,43 +222,99 @@ final readonly class PageBuilderKitPageFactory
         ?FormView $valuesForm,
         bool $canSchema,
         bool $canValues,
+        AdminRequestOptions $options = new AdminRequestOptions(),
+        string $locale = '',
     ): SettingsPage {
-        $key      = $page->getPageKey();
-        $sections = [];
+        $key = $page->getPageKey();
+        if ($options->section !== null) {
+            // 2.2 section deep link: the values of that section only, no schema editing.
+            $canSchema = false;
+        }
+
+        $tabs          = $this->pages->contentTabs();
+        $panel         = $tabs ? self::contentPanel($options->panel, $canSchema, $canValues) : null;
+        $schemaSection = null;
+        $valuesSection = null;
         if ($canSchema) {
-            $sections[] = new SettingsSection(
+            $schemaSection = new SettingsSection(
                 'schema',
-                PageBuilderKitPages::label('admin.content.schema'),
+                PageBuilderKitPages::label($tabs ? 'admin.content.panel_schema' : 'admin.content.schema'),
+                href: $tabs ? $this->contentUrl($key, $options->withPanel(AdminRequestOptions::PANEL_SCHEMA), $locale) : null,
                 form: $schemaAddForm,
                 submitLabel: PageBuilderKitPages::label('admin.content.add_field'),
             );
         }
         if ($canValues) {
-            $sections[] = new SettingsSection(
+            $valuesSection = new SettingsSection(
                 'values',
-                PageBuilderKitPages::label('admin.content.values'),
+                PageBuilderKitPages::label($tabs ? 'admin.content.panel_values' : 'admin.content.values'),
+                href: $tabs ? $this->contentUrl($key, $options->withPanel(AdminRequestOptions::PANEL_VALUES), $locale) : null,
                 form: $valuesForm,
                 submitLabel: PageBuilderKitPages::label('admin.content.save_values'),
             );
         }
+        // Tabs: Values first.
+        $sections = array_values(array_filter($tabs ? [$valuesSection, $schemaSection] : [$schemaSection, $valuesSection]));
 
         $actions = [];
         if ($this->access->canLayout()) {
-            $actions[] = $this->editAction($page);
+            $actions[] = $this->editAction($page, $options);
         }
 
         return new SettingsPage(
             header: new PageHeader(
-                PageBuilderKitPages::label('admin.content.title', ['%key%' => $key]),
-                PageBuilderKitPages::label('admin.content.hint'),
+                match (true) {
+                    $options->section !== null                   => PageBuilderKitPages::label('admin.content.title_section', ['%key%' => $key, '%section%' => $options->section]),
+                    $panel === AdminRequestOptions::PANEL_SCHEMA => PageBuilderKitPages::label('admin.content.title_schema', ['%key%' => $key]),
+                    default                                      => PageBuilderKitPages::label('admin.content.title', ['%key%' => $key]),
+                },
+                match (true) {
+                    $options->section !== null                   => PageBuilderKitPages::label('admin.content.section_hint', ['%section%' => $options->section]),
+                    $panel === AdminRequestOptions::PANEL_SCHEMA => PageBuilderKitPages::label('admin.content.schema_hint'),
+                    $panel === AdminRequestOptions::PANEL_VALUES => PageBuilderKitPages::label('admin.content.values_hint'),
+                    default                                      => PageBuilderKitPages::label('admin.content.hint'),
+                },
                 $actions,
-                back: $this->backToList(),
+                back: $this->back($options),
             ),
             sections: $sections,
+            current: $panel !== null && $sections !== [] ? $panel : null,
             bundle: PageBuilderKitPages::BUNDLE,
-            layout: $this->pages->layout(),
-            attributes: ['data-testid' => 'pbk-content'],
+            layout: $this->pages->pageLayout($options->embed),
+            attributes: $this->pageAttributes('pbk-content', $options),
         );
+    }
+
+    /**
+     * Panel of the content page with `web_ui.content_panels: tabs` (2.2): the requested one when the user can use it,
+     * else Values, else Schema (null when the user can use neither).
+     */
+    public static function contentPanel(?string $requested, bool $canSchema, bool $canValues): ?string
+    {
+        if ($requested === AdminRequestOptions::PANEL_SCHEMA && $canSchema) {
+            return AdminRequestOptions::PANEL_SCHEMA;
+        }
+        if ($canValues) {
+            return AdminRequestOptions::PANEL_VALUES;
+        }
+
+        return $canSchema ? AdminRequestOptions::PANEL_SCHEMA : null;
+    }
+
+    /**
+     * URL of the content page with the deep-link options (and the panel / locale when given).
+     */
+    public function contentUrl(string $key, AdminRequestOptions $options = new AdminRequestOptions(), string $locale = ''): string
+    {
+        $params = ['pageKey' => $key];
+        if ($locale !== '') {
+            $params['locale'] = $locale;
+        }
+        if ($options->panel !== null) {
+            $params['panel'] = $options->panel;
+        }
+
+        return $this->url('admin_page_builder_content', $params + $options->query());
     }
 
     /**
@@ -243,29 +362,29 @@ final readonly class PageBuilderKitPageFactory
     /**
      * SEO of one locale (form scaffold): header with Revisions and Edit, back link to the list.
      */
-    public function seo(BuilderPage $page, FormView $form): FormPage
+    public function seo(BuilderPage $page, FormView $form, AdminRequestOptions $options = new AdminRequestOptions()): FormPage
     {
         $key     = $page->getPageKey();
         $actions = [];
-        if ($this->revisionsEnabled) {
+        if ($this->revisionsEnabled && !$options->embed) {
             $actions[] = $this->revisionsAction($key);
         }
-        $actions[] = $this->editAction($page);
+        $actions[] = $this->editAction($page, $options);
 
         return new FormPage(
             header: new PageHeader(
                 PageBuilderKitPages::label('admin.seo.title', ['%key%' => $key]),
                 PageBuilderKitPages::label('admin.seo.hint'),
                 $actions,
-                back: $this->backToList(),
+                back: $this->back($options),
             ),
             form: $form,
             submitLabel: PageBuilderKitPages::label('admin.seo.save'),
-            cancelHref: $this->url('admin_page_builder_list'),
+            cancelHref: $options->returnPath ?? ($options->embed ? null : $this->url('admin_page_builder_list')),
             cancelLabel: PageBuilderKitPages::label('admin.confirm.cancel'),
             bundle: PageBuilderKitPages::BUNDLE,
-            layout: $this->pages->layout(),
-            attributes: ['data-testid' => 'pbk-seo'],
+            layout: $this->pages->pageLayout($options->embed),
+            attributes: $this->pageAttributes('pbk-seo', $options),
         );
     }
 
@@ -534,14 +653,14 @@ final readonly class PageBuilderKitPageFactory
     /**
      * Edit link of a page: the GrapesJS canvas, or the classic sections editor for schema v1 documents.
      */
-    private function editAction(BuilderPage $page): Action
+    private function editAction(BuilderPage $page, AdminRequestOptions $options = new AdminRequestOptions()): Action
     {
         $key = $page->getPageKey();
         if (self::engine($page) === 'grapesjs') {
             return new Action(
                 'edit',
                 PageBuilderKitPages::label('admin.pages.edit'),
-                $this->url('admin_page_builder_canvas', ['pageKey' => $key]),
+                $this->url('admin_page_builder_canvas', ['pageKey' => $key] + $options->query()),
                 icon: 'edit',
                 variant: 'primary',
                 attributes: ['data-testid' => 'pbk-edit'],
@@ -597,6 +716,50 @@ final readonly class PageBuilderKitPageFactory
     private function backToList(): BackLink
     {
         return new BackLink($this->url('admin_page_builder_list'), PageBuilderKitPages::label('admin.pages.list'), 'pbk-back');
+    }
+
+    /**
+     * Back link of the canvas, content and SEO pages (2.2): the validated `?return=` path (a "Back" action), else the
+     * list; none in embed mode without a return path.
+     */
+    private function back(AdminRequestOptions $options): ?BackLink
+    {
+        if ($options->returnPath !== null) {
+            return new BackLink($options->returnPath, PageBuilderKitPages::label('admin.back'), 'pbk-back');
+        }
+
+        return $options->embed ? null : $this->backToList();
+    }
+
+    /**
+     * Content link of the embedded canvas (2.2): keeps the embed, return and section options.
+     */
+    private function contentAction(string $key, AdminRequestOptions $options): Action
+    {
+        return new Action(
+            'custom',
+            PageBuilderKitPages::label('admin.pages.content'),
+            $this->contentUrl($key, $options),
+            icon: 'book',
+            variant: 'secondary',
+            attributes: ['data-testid' => 'pbk-content-link'],
+        );
+    }
+
+    /**
+     * Root attributes of a page; in embed mode also `data-pbk-embed` (2.2: style the host shell with
+     * `body:has([data-pbk-embed])`).
+     *
+     * @return array<string, string>
+     */
+    private function pageAttributes(string $testId, AdminRequestOptions $options): array
+    {
+        $attributes = ['data-testid' => $testId];
+        if ($options->embed) {
+            $attributes['data-pbk-embed'] = '1';
+        }
+
+        return $attributes;
     }
 
     /**

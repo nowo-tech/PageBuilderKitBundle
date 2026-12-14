@@ -60,6 +60,9 @@
                 <h2 class="pbk-field-modal__title" data-pbk-modal-title></h2>
                 <button type="button" class="pbk-field-modal__close" data-pbk-modal-close aria-label="{{ 'public.field.cancel'|trans }}">&times;</button>
             </header>
+{% if modal_locales|default([]) is not empty %}
+            {{ include('@NowoPageBuilderKitBundle/public/_field_modal_locale_tabs.html.twig', {modal_locales: modal_locales, locale: locale}, false) }}
+{% endif %}
             <div class="pbk-field-modal__body" data-pbk-modal-body></div>
             <footer class="pbk-field-modal__foot">
                 <p class="pbk-field-modal__error" data-pbk-modal-error hidden></p>

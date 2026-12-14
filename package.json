@@ -5,8 +5,9 @@
   "packageManager": "pnpm@9.14.2",
   "scripts": {
     "preinstall": "npx only-allow pnpm",
-    "build": "pnpm run build:canvas && pnpm run build:inline-edit && pnpm run build:admin && pnpm run build:css",
+    "build": "pnpm run build:canvas && pnpm run build:canvas-module && pnpm run build:inline-edit && pnpm run build:admin && pnpm run build:css",
     "build:canvas": "VITE_ENTRY=canvas vite build",
+    "build:canvas-module": "VITE_ENTRY=canvas-module vite build",
     "build:inline-edit": "VITE_ENTRY=inline-edit vite build",
     "build:admin": "VITE_ENTRY=admin vite build",
     "build:css": "mkdir -p src/Resources/public/css && cp src/Resources/assets/src/page-builder.css src/Resources/public/css/page-builder.css && cp node_modules/grapesjs/dist/css/grapes.min.css src/Resources/public/css/grapes.min.css && cp node_modules/grapick/dist/grapick.min.css src/Resources/public/css/grapick.min.css",

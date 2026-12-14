@@ -21,6 +21,7 @@ use Symfony\Component\HttpKernel\Kernel;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
 use Twig\Extra\TwigExtraBundle\TwigExtraBundle;
 
+use function dirname;
 use function md5;
 use function serialize;
 use function sys_get_temp_dir;
@@ -111,6 +112,8 @@ final class AdminHttpKernel extends Kernel
             'dbal' => ['url' => $this->databaseUrl ?? 'sqlite:///' . $this->databaseFile()],
             'orm'  => ['auto_mapping' => true],
         ]);
+        // 2.2: host templates of the HTTP tests (web_ui.canvas_assets_template), namespace @PbkTest.
+        $container->extension('twig', ['paths' => [dirname(__DIR__, 2) . '/Fixtures/templates' => 'PbkTest']]);
         $container->services()->set('logger', NullLogger::class);
         $container->extension('nowo_page_builder_kit', $this->bundle + [
             'default_locale' => 'en',

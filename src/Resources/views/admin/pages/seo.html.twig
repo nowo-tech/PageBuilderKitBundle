@@ -2,7 +2,7 @@
   Page SEO of one locale (REQ-UI-003): UiKit form scaffold. Variable: page (View\FormPage from
   PageBuilderKitPageFactory::seo(): header admin.seo.title / admin.seo.hint with Revisions and Edit, back link to the
   list; form = BuilderPageSeoType; submit admin.seo.save; cancel = list). Also: builder_page, page_key, locales,
-  locale, form.
+  locale, form; 2.2: request_options (Ui\AdminRequestOptions, embed / return kept by the locale tabs).
   Data block filled: nowo_ui_form_body (locale tabs, then the fields grouped in three fieldsets — page, search / meta,
   Open Graph — and the REQ-TWIG-003 child loop for the rest).
 #}
@@ -11,9 +11,10 @@
 
 {% block nowo_ui_form_body %}
     {% set _b = page.bundle %}
+{% set _q = request_options is defined and request_options ? request_options.query(false) : {} %}
     {% set _tabs = [] %}
     {% for loc in locales %}
-        {% set _tabs = _tabs|merge([{label: loc|upper, href: path('admin_page_builder_seo', {pageKey: page_key, locale: loc}), current: loc == locale}]) %}
+        {% set _tabs = _tabs|merge([{label: loc|upper, href: path('admin_page_builder_seo', {pageKey: page_key, locale: loc}|merge(_q)), current: loc == locale}]) %}
     {% endfor %}
     {{ include(nowo_ui_partial('tabs', _b), {items: _tabs, aria_label: 'admin.content.locales'|trans, bundle: _b, region: 'locales', level: 'secondary'}, false) }}
     {% for group, names in {

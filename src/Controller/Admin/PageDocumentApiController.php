@@ -13,6 +13,7 @@ use Nowo\PageBuilderKitBundle\Security\PageBuilderKitAccessGuard;
 use Nowo\PageBuilderKitBundle\Service\DocumentImportExportService;
 use Nowo\PageBuilderKitBundle\Service\DocumentNormalizer;
 use Nowo\PageBuilderKitBundle\Service\DocumentService;
+use Nowo\PageBuilderKitBundle\Service\GrapesJsFrontendConfig;
 use Nowo\PageBuilderKitBundle\Service\PageStaleEditException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -40,6 +41,7 @@ final class PageDocumentApiController extends AbstractController
         private readonly DocumentImportExportService $importExportService,
         private readonly PageBuilderKitAccessGuard $accessGuard,
         private readonly PageBuilderKitTraceInterface $trace = new NullPageBuilderKitTrace(),
+        private readonly GrapesJsFrontendConfig $grapesJsFrontendConfig = new GrapesJsFrontendConfig(),
     ) {
     }
 
@@ -85,6 +87,11 @@ final class PageDocumentApiController extends AbstractController
 
         if (!is_array($structure) || !is_array($widgetPropsByLocale)) {
             return new JsonResponse(['error' => 'invalid_payload'], Response::HTTP_BAD_REQUEST);
+        }
+
+        if ($this->grapesJsFrontendConfig->isSharedLocaleLayout() && ($structure['engine'] ?? null) === DocumentNormalizer::ENGINE_GRAPESJS) {
+            // 2.2 (grapesjs.locale_layout: shared): one HTML for every locale; a save never writes per-locale forks.
+            $structure['localeContent'] = [];
         }
 
         // 1.18 (REQ-RUNTIME-003 rule 4): the token the editor loaded; a client that sends none keeps the whole-document write.

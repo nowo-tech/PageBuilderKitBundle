@@ -5,6 +5,7 @@ This document describes how to upgrade **Page Builder Kit Bundle** between relea
 ## Table of contents
 
 - [Unreleased](#unreleased)
+- [To 2.2.0](#to-220)
 - [To 2.1.1](#to-211)
 - [To 2.1.0](#to-210)
 - [To 2.0.0](#to-200)
@@ -68,6 +69,35 @@ This document describes how to upgrade **Page Builder Kit Bundle** between relea
   - [Optional demo](#optional-demo)
 
 ## Unreleased
+
+## To 2.2.0
+
+From **2.1.x**:
+
+```bash
+composer update nowo-tech/page-builder-kit-bundle
+```
+
+No configuration change is required: every 2.2 option is off by default and the admin and public pages render as in
+2.1.1. The only visible difference without new options: the public `<html lang>` falls back to `default_locale`
+instead of `en` when the page tree carries no locale (the kit controller always sets one).
+
+Adopting the new options (see [CONFIGURATION](CONFIGURATION.md)):
+
+- **Embedding** (`web_ui.deep_links: true`, optional `web_ui.embed_layout_template`, `grapesjs.embed_height`): link to
+  the canvas / content / SEO pages with `embed=1`, `return=<internal path>` and `section=<prefix>`. Without
+  `deep_links` the parameters are ignored, so existing links keep working.
+- **Shared locale layout** (`grapesjs.locale_layout: shared`): the next canvas save of each page drops its stored
+  per-locale forks (`localeContent`), and the public page stops rendering them at once. Move translated copy into
+  content fields first; switching back to `per_locale` starts every locale from the shared HTML.
+- **Host loader** (`grapesjs.loader: host`): set `web_ui.canvas_assets_template` (blocks `stylesheets`, `scripts`) and
+  import `bootCanvas` from `public/bundles/nowopagebuilderkit/js/canvas/v1/page-builder-canvas.module.js` (run
+  `assets:install` after the update). A host that rewrote the kit canvas TypeScript can drop that rewrite.
+- **Block tokens** (`grapesjs.block_tokens: true`): replaces host CSS that resized `.gjs-block`; override the
+  `--pbk-block-*` properties instead.
+- **Content tabs / list key link / public options**: `web_ui.content_panels: tabs`, `web_ui.list_key_link: true`,
+  `public.*` replace the matching host template overrides; drop an override once the option covers it.
+- Host templates set through `web_ui.templates` keep working; the new variables are listed in [TEMPLATES](TEMPLATES.md).
 
 ## To 2.1.1
 

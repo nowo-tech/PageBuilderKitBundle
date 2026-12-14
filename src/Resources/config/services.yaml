@@ -157,6 +157,7 @@ services:
     Nowo\PageBuilderKitBundle\Service\InlineContentFieldRenderer:
         arguments:
             $assetBasePath: '/bundles/nowopagebuilderkit'
+            $localeTabs: '%nowo_page_builder_kit.public.field_modal.locale_tabs%'
 
     Nowo\PageBuilderKitBundle\Content\ContentFieldDefinitionProviderInterface:
         alias: Nowo\PageBuilderKitBundle\Content\NullContentFieldDefinitionProvider
@@ -177,6 +178,19 @@ services:
             $layoutTemplate: '%nowo_page_builder_kit.web_ui.layout_template%'
             $templates: '%nowo_page_builder_kit.web_ui.templates%'
             $twig: '@twig'
+            $embedLayoutTemplate: '%nowo_page_builder_kit.web_ui.embed_layout_template%'
+            $deepLinks: '%nowo_page_builder_kit.web_ui.deep_links%'
+            $contentPanels: '%nowo_page_builder_kit.web_ui.content_panels%'
+            $listKeyLink: '%nowo_page_builder_kit.web_ui.list_key_link%'
+            $canvasAssetsTemplate: '%nowo_page_builder_kit.web_ui.canvas_assets_template%'
+
+    # 2.2: options of the public page /p/{pageKey} (public.*).
+    Nowo\PageBuilderKitBundle\Ui\PublicPageOptions:
+        arguments:
+            $includeCanvasStyles: '%nowo_page_builder_kit.public.include_canvas_styles%'
+            $grapesPageTitle: '%nowo_page_builder_kit.public.grapes_page_title%'
+            $htmlAttributes: '%nowo_page_builder_kit.public.html_attributes%'
+            $defaultLocale: '%nowo_page_builder_kit.default_locale%'
 
     Nowo\PageBuilderKitBundle\Ui\PageBuilderKitPageFactory:
         arguments:

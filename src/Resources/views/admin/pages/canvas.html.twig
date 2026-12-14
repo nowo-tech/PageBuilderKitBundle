@@ -6,6 +6,11 @@
   Also: builder_page, page_key, locales, default_locale, structure, grapesjs_config, csrf_token, document_*_url,
   document_token (the version token of the loaded document, optional), page_status, preview_url. The GrapesJS editor scripts are loaded by page-builder-canvas.js from
   grapesjs_config.pluginCdnBase; its stylesheets are local assets — this template prints no CDN asset.
+  2.2 (all optional, off by default): request_options (Ui\AdminRequestOptions: embed, returnPath, section),
+  focus_section (data-pbk-focus-section: the canvas selects and scrolls to [data-pbk-section="<prefix>"]),
+  shared_locale_layout + content_url (grapesjs.locale_layout: shared — no locale tabs, notice linking to Content),
+  block_tokens (grapesjs.block_tokens: pbk-canvas--block-tokens), canvas_assets_template (grapesjs.loader: host — its
+  blocks "stylesheets" and "scripts" replace the kit editor assets).
 #}
 {% extends page.layout ?? nowo_ui_layout.admin %}
 {% trans_default_domain 'NowoPageBuilderKitBundle' %}
@@ -20,9 +25,17 @@
     {% set _published = page_status == 'published' %}
     {% set _badge_published = nowo_ui_class('badge_success', _b) %}
     {% set _badge_draft = nowo_ui_class('badge_neutral', _b) %}
+{% set _shared = shared_locale_layout|default(false) %}
+{% set _embed = (request_options.embed ?? false) is same as(true) %}
     <div id="page-builder-canvas"
-         class="pbk-canvas pbk-canvas--grapesjs pbk-canvas--grapesjs-full"
+         class="pbk-canvas pbk-canvas--grapesjs pbk-canvas--grapesjs-full{% if _shared %} pbk-canvas--shared-layout{% endif %}{% if block_tokens|default(false) %} pbk-canvas--block-tokens{% endif %}{% if _embed %} pbk-canvas--embed{% endif %}"
          data-nowo-ui-page="canvas"{{ nowo_ui_html_attrs(page.attributes) }}
+{% if _shared %}
+         data-pbk-locale-layout="shared"
+{% endif %}
+{% if focus_section|default(null) %}
+         data-pbk-focus-section="{{ focus_section }}"
+{% endif %}
          data-pbk-engine="grapesjs"
          data-pbk-save-url="{{ document_save_url }}"
          data-pbk-publish-url="{{ document_publish_url }}"
@@ -50,11 +63,15 @@
             <button type="button" class="{{ nowo_ui_class('btn_secondary', _b) }}" data-pbk-action="unpublish"{% if not _published %} hidden{% endif %}>{{ 'admin.canvas.unpublish'|trans }}</button>
         </div>
 
+{% if _shared %}
+        <p class="{{ nowo_ui_class('muted', _b) }} pbk-canvas__hint" role="note" data-pbk-shared-layout-hint>{{ 'admin.canvas.shared_layout_hint'|trans }} <a href="{{ content_url }}">{{ 'admin.pages.content'|trans }}</a></p>
+{% else %}
         {% set _tabs = [] %}
         {% for locale in locales %}
             {% set _tabs = _tabs|merge([{label: locale|upper, href: '#gjs', current: locale == default_locale, attr: {'data-pbk-locale-tab': locale}}]) %}
         {% endfor %}
         {{ include(nowo_ui_partial('tabs', _b), {items: _tabs, aria_label: 'admin.canvas.locales'|trans, bundle: _b, region: 'tabs'}, false) }}
+{% endif %}
 
         <div id="gjs" class="pbk-gjs"></div>
         <p class="{{ nowo_ui_class('muted', _b) }} pbk-canvas__status" data-pbk-status role="status" aria-live="polite"></p>
@@ -63,14 +80,24 @@
 
 {% block nowo_ui_styles %}
     {{ parent() }}
+{% if canvas_assets_template|default(null) %}
+    {# 2.2 grapesjs.loader: host — the host bundle provides the editor stylesheets. #}
+    {{ block('stylesheets', canvas_assets_template) }}
+{% else %}
     {# GrapesJS editor + gradient picker styles: vendored copies (grapesjs 0.22.9, grapick 0.1.13), never a CDN. #}
     <link rel="stylesheet" href="{{ asset('css/grapes.min.css', 'nowo_page_builder_kit') }}">
     <link rel="stylesheet" href="{{ asset('css/grapick.min.css', 'nowo_page_builder_kit') }}">
+{% endif %}
     <link rel="stylesheet" href="{{ asset('css/page-builder.css', 'nowo_page_builder_kit') }}">
 {% endblock %}
 
 {% block nowo_ui_scripts %}
     {{ parent() }}
+{% if canvas_assets_template|default(null) %}
+    {# 2.2 grapesjs.loader: host — the host bundle imports the canvas module and calls bootCanvas(). #}
+    {{ block('scripts', canvas_assets_template) }}
+{% else %}
     {% set _csp_nonce = app.request is defined and app.request ? app.request.attributes.get('csp_nonce')|default('') : '' %}
     <script type="module"{% if _csp_nonce %} nonce="{{ _csp_nonce }}"{% endif %} src="{{ asset('js/page-builder-canvas.js', 'nowo_page_builder_kit') }}"></script>
+{% endif %}
 {% endblock %}

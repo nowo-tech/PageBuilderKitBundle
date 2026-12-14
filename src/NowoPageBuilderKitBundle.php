@@ -6,6 +6,7 @@ namespace Nowo\PageBuilderKitBundle;
 
 use Nowo\PageBuilderKitBundle\DependencyInjection\Compiler\AfterCommitMiddlewarePass;
 use Nowo\PageBuilderKitBundle\DependencyInjection\Compiler\AssetStoragePortsPass;
+use Nowo\PageBuilderKitBundle\DependencyInjection\Compiler\CanvasStylesProviderPass;
 use Nowo\PageBuilderKitBundle\DependencyInjection\Compiler\CsrfProtectionPass;
 use Nowo\PageBuilderKitBundle\DependencyInjection\Compiler\GrapesBlockPackPass;
 use Nowo\PageBuilderKitBundle\DependencyInjection\Compiler\PageBuilderEntityManagerPass;
@@ -39,6 +40,8 @@ final class NowoPageBuilderKitBundle extends Bundle
         // 1.15: the asset storage port (storage=service class; host definitions are loaded here). 2.0: at 1000, before
         // Symfony's ResolveClassPass, so a configured storage that cannot be loaded gets a message naming the port.
         $container->addCompilerPass(new AssetStoragePortsPass(), PassConfig::TYPE_BEFORE_OPTIMIZATION, 1000);
+        // 2.2: grapesjs.canvas_styles_provider names a service implementing CanvasStylesProviderInterface.
+        $container->addCompilerPass(new CanvasStylesProviderPass(), PassConfig::TYPE_BEFORE_OPTIMIZATION, 1000);
 
         // Before DoctrineBundle's MiddlewaresPass: the after-commit middleware on the bundle connection only (1.14).
         $container->addCompilerPass(new AfterCommitMiddlewarePass(), PassConfig::TYPE_BEFORE_OPTIMIZATION, 10);

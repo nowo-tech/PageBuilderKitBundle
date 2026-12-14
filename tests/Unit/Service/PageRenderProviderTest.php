@@ -185,6 +185,30 @@ final class PageRenderProviderTest extends TestCase
     }
 
     #[Test]
+    public function sharedLocaleLayoutIgnoresPerLocaleForks(): void
+    {
+        $page = new BuilderPage()
+            ->setPageKey('shared')
+            ->setStatus(PageStatus::Published);
+        $page->addTranslation(new BuilderPageTranslation()->setLocale('es')->setTitle('Compartida')->setSlug('compartida'));
+        $page->setDocument(new BuilderDocument()->setPage($page)->setStructure([
+            'version'       => DocumentNormalizer::GRAPES_SCHEMA_VERSION,
+            'engine'        => DocumentNormalizer::ENGINE_GRAPESJS,
+            'html'          => '<p>Shared</p>',
+            'css'           => '.s{}',
+            'grapes'        => [],
+            'localeContent' => ['es' => ['html' => '<p>Fork</p>', 'css' => '.f{}', 'grapes' => []]],
+            'sections'      => [],
+        ]));
+
+        $tree = $this->createProvider($page, true)->getRenderedTree('shared', 'es');
+
+        self::assertStringContainsString('<p>Shared</p>', (string) $tree['html']);
+        self::assertStringNotContainsString('Fork', (string) $tree['html']);
+        self::assertSame('.s{}', $tree['css']);
+    }
+
+    #[Test]
     public function evaluatesTwigVariablesInGrapesHtml(): void
     {
         $page = new BuilderPage()
@@ -332,7 +356,7 @@ final class PageRenderProviderTest extends TestCase
         self::assertStringNotContainsString('<', $tree['css']);
     }
 
-    private function createProvider(?BuilderPage $page): PageRenderProvider
+    private function createProvider(?BuilderPage $page, bool $sharedLocaleLayout = false): PageRenderProvider
     {
         $repository = new readonly class($page) implements BuilderPageRepositoryInterface {
             public function __construct(private ?BuilderPage $page)
@@ -362,6 +386,7 @@ final class PageRenderProviderTest extends TestCase
             new GrapesDocumentSanitizer(),
             new GrapesTwigRenderer(true, false, new GrapesDocumentSanitizer()),
             new PageSeoBuilder('Demo', '', 'https://example.com'),
+            sharedLocaleLayout: $sharedLocaleLayout,
         );
     }
 }

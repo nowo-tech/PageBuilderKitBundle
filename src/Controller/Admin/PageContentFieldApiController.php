@@ -19,6 +19,7 @@ use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 
 use function in_array;
 use function is_array;
+use function is_scalar;
 use function is_string;
 
 final class PageContentFieldApiController extends AbstractController
@@ -29,6 +30,47 @@ final class PageContentFieldApiController extends AbstractController
         private readonly BuilderLocales $builderLocales,
         private readonly CsrfTokenManagerInterface $csrfTokenManager,
     ) {
+    }
+
+    /**
+     * 2.2: the value of one field in every configured locale (`public.field_modal.locale_tabs`). Content capability
+     * (route map of the admin access subscriber); a field without a stored value in a locale answers null.
+     */
+    #[Route(
+        '/pages/{pageKey}/fields/{fieldKey}',
+        name: 'admin_page_builder_field_get',
+        requirements: ['pageKey' => '[a-z0-9_-]+', 'fieldKey' => '[a-z][a-z0-9_]*'],
+        methods: ['GET'],
+    )]
+    public function values(string $pageKey, string $fieldKey): JsonResponse
+    {
+        $page = $this->pageRepository->findOneByPageKey($pageKey);
+        if (!$page instanceof BuilderPage) {
+            return new JsonResponse(['error' => 'not_found'], Response::HTTP_NOT_FOUND);
+        }
+
+        $structure = $page->getDocument()?->getStructure() ?? [];
+        $stored    = is_array($structure['fieldValues'] ?? null) ? $structure['fieldValues'] : [];
+        $values    = [];
+        foreach ($this->builderLocales->getAll() as $locale) {
+            $bag   = is_array($stored[$locale] ?? null) ? $stored[$locale] : [];
+            $value = $bag[$fieldKey] ?? null;
+            // Scalars only: a repeater / group value is not edited in the field modal.
+            $values[$locale] = is_scalar($value) ? $value : null;
+        }
+
+        $response = new JsonResponse([
+            'ok'       => true,
+            'pageKey'  => $pageKey,
+            'fieldKey' => $fieldKey,
+            'locales'  => $this->builderLocales->getAll(),
+            'values'   => $values,
+        ]);
+        // Editor data: never stored by a shared cache.
+        $response->setPrivate();
+        $response->headers->addCacheControlDirective('no-store');
+
+        return $response;
     }
 
     #[Route(

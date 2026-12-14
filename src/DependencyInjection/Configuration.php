@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Nowo\PageBuilderKitBundle\DependencyInjection;
 
 use Nowo\PageBuilderKitBundle\Enum\HtmlSanitizeStrategy;
+use Nowo\PageBuilderKitBundle\Html\HtmlAttributes;
 use Nowo\PageBuilderKitBundle\Ui\PageBuilderKitPages;
 use Nowo\TransactionDoctrine\Symfony\Conflict\ConflictResponsePolicy;
 use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
@@ -69,6 +70,12 @@ final class Configuration implements ConfigurationInterface
         $this->addConflictResponseToHtmlSections($root);
         $this->addRevisionsToDebugSections($root);
         $this->addGrapesjsSection($root);
+
+        $root
+            ->validate()
+                ->ifTrue(static fn (array $v): bool => ($v['grapesjs']['loader'] ?? 'kit') === 'host' && trim((string) ($v['web_ui']['canvas_assets_template'] ?? '')) === '')
+                ->thenInvalid('nowo_page_builder_kit.grapesjs.loader: host requires web_ui.canvas_assets_template (a template with the blocks "stylesheets" and "scripts" that load the host canvas bundle).')
+            ->end();
 
         return $treeBuilder;
     }
@@ -160,6 +167,81 @@ final class Configuration implements ConfigurationInterface
                                 ->then(static function (array $v): array {
                                     throw new InvalidConfigurationException(sprintf('Unknown nowo_page_builder_kit.web_ui.templates page id(s) "%s"; allowed: %s.', implode('", "', array_keys(array_diff_key($v, PageBuilderKitPages::TEMPLATES))), implode(', ', array_keys(PageBuilderKitPages::TEMPLATES))));
                                 })
+                            ->end()
+                        ->end()
+                        ->booleanNode('deep_links')
+                            ->defaultFalse()
+                            ->info('2.2: true makes the canvas, content and SEO pages honour ?embed=1 (embed mode), ?return=<internal path> (a Back action, validated: same-origin path only) and ?section=<prefix> (canvas focus, content filter). false (default): the query parameters are ignored, as before.')
+                        ->end()
+                        ->scalarNode('embed_layout_template')
+                            ->defaultNull()
+                            ->info('2.2 (with deep_links): layout of the admin pages in embed mode (?embed=1), rendering the UiKit canonical blocks. Null: the normal layout. In embed mode the page root carries data-pbk-embed (style the host shell with body:has([data-pbk-embed])).')
+                        ->end()
+                        ->scalarNode('canvas_assets_template')
+                            ->defaultNull()
+                            ->info('2.2: template with the blocks "stylesheets" and "scripts" printed by the canvas page instead of the kit GrapesJS assets when grapesjs.loader is "host" (e.g. vite_entry_*_tags(\'page-builder-canvas\')). Required with loader: host.')
+                        ->end()
+                        ->enumNode('content_panels')
+                            ->values(['sections', 'tabs'])
+                            ->defaultValue('sections')
+                            ->info('2.2: sections (default) = schema and values stacked on the content page. tabs = a UiKit tab row Values | Schema (?panel=values|schema, Values first; a tab the user cannot use is hidden) and value cards with the field type, key and [[fields.key]] token in a Details area and required marks.')
+                        ->end()
+                        ->booleanNode('list_key_link')
+                            ->defaultFalse()
+                            ->info('2.2: true links the page key of the list to its main editor: the canvas for GrapesJS pages when the user has the layout capability, else the content page.')
+                        ->end()
+                    ->end()
+                ->end()
+            ->end();
+
+        $this->addPublicSection($rootNode);
+    }
+
+    /**
+     * Adds the `public` section (2.2): options of the public page `/p/{pageKey}` and the inline field modal.
+     */
+    private function addPublicSection(ArrayNodeDefinition $rootNode): void
+    {
+        $rootNode
+            ->children()
+                ->arrayNode('public')
+                    ->addDefaultsIfNotSet()
+                    ->info('2.2: public page /p/{pageKey} and inline field modal. Every default keeps the 2.1 output.')
+                    ->children()
+                        ->booleanNode('include_canvas_styles')
+                            ->defaultFalse()
+                            ->info('true prints the canvas stylesheets (grapesjs.canvas_styles, then grapesjs.canvas_styles_provider) on the public page, so it matches the canvas iframe.')
+                        ->end()
+                        ->booleanNode('grapes_page_title')
+                            ->defaultTrue()
+                            ->info('false renders GrapesJS pages without the kit header (.pbk-page__header) and adds the modifiers pbk-public--grapes (body) and pbk-page--grapes (article). Classic pages keep the header.')
+                        ->end()
+                        ->arrayNode('html_attributes')
+                            ->info('Attributes printed on <html> of the public page, name => value ("" or true: bare attribute, false / null: omitted). Names: data-*, aria-*, class, dir, translate. Values are escaped.')
+                            ->useAttributeAsKey('name')
+                            ->normalizeKeys(false)
+                            ->variablePrototype()->end()
+                            ->defaultValue([])
+                            ->validate()
+                                ->ifTrue(static fn (array $v): bool => HtmlAttributes::invalidNames($v) !== [])
+                                ->then(static function (array $v): never {
+                                    throw new InvalidConfigurationException(sprintf('Invalid nowo_page_builder_kit.public.html_attributes name(s) "%s"; allowed: data-*, aria-*, class, dir, translate (lowercase).', implode('", "', HtmlAttributes::invalidNames($v))));
+                                })
+                            ->end()
+                            ->validate()
+                                ->ifTrue(static fn (array $v): bool => HtmlAttributes::invalidValues($v) !== [])
+                                ->then(static function (array $v): never {
+                                    throw new InvalidConfigurationException(sprintf('nowo_page_builder_kit.public.html_attributes "%s" must be a string, a number, a boolean or null.', implode('", "', HtmlAttributes::invalidValues($v))));
+                                })
+                            ->end()
+                        ->end()
+                        ->arrayNode('field_modal')
+                            ->addDefaultsIfNotSet()
+                            ->children()
+                                ->booleanNode('locale_tabs')
+                                    ->defaultFalse()
+                                    ->info('true renders one tab per configured locale in the inline field modal (UiKit tabs partial); each locale is loaded and saved through the field API. The active tab starts at the field locale.')
+                                ->end()
                             ->end()
                         ->end()
                     ->end()
@@ -340,6 +422,32 @@ final class Configuration implements ConfigurationInterface
                     ->end()
                 ->end()
                 ->scalarNode('height')->defaultValue('calc(100vh - 220px)')->end()
+                ->scalarNode('embed_height')
+                    ->defaultValue('100%')
+                    ->info('2.2: editor height in embed mode (web_ui.deep_links and ?embed=1).')
+                ->end()
+                ->enumNode('locale_layout')
+                    ->values(['per_locale', 'shared'])
+                    ->defaultValue('per_locale')
+                    ->info('2.2: per_locale (default) = one canvas HTML per locale (locale tabs, localeContent). shared = one HTML and CSS for every locale: no locale tabs, saves never write localeContent and the public page ignores stored per-locale forks; translate copy with content fields (nowo_page_builder_field).')
+                ->end()
+                ->scalarNode('canvas_styles_provider')
+                    ->defaultNull()
+                    ->info('2.2: id of a service implementing CanvasStylesProviderInterface; its styles() are appended after canvas_styles at runtime (hashed Vite / AssetMapper URLs). Used by the canvas iframe and by public.include_canvas_styles.')
+                    ->validate()
+                        ->ifTrue(static fn (mixed $v): bool => $v !== null && (!is_string($v) || trim($v) === ''))
+                        ->thenInvalid('grapesjs.canvas_styles_provider must be a service id or null.')
+                    ->end()
+                ->end()
+                ->enumNode('loader')
+                    ->values(['kit', 'host'])
+                    ->defaultValue('kit')
+                    ->info('2.2: kit (default) = the canvas page prints the kit GrapesJS stylesheets and js/page-builder-canvas.js. host = it prints web_ui.canvas_assets_template instead; the host bundle imports the canvas module (Resources/public/js/canvas/v1/page-builder-canvas.module.js) and calls bootCanvas({loadStack}).')
+                ->end()
+                ->booleanNode('block_tokens')
+                    ->defaultFalse()
+                    ->info('2.2: true sizes the GrapesJS block tiles with the CSS custom properties --pbk-block-min-height (3.25rem), --pbk-block-icon-size (1.5rem) and --pbk-block-media-height (2rem) of page-builder.css. false: GrapesJS sizes, as before.')
+                ->end()
                 ->booleanNode('allow_scripts')
                     ->defaultFalse()
                     ->info('When true, GrapesJS custom script blocks may be persisted and rendered. XSS risk — keep false unless editors are fully trusted.')
