@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Nowo\PageBuilderKitBundle\Tests\Integration\Http;
 
 use Nowo\PageBuilderKitBundle\Entity\BuilderPage;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Twig\Environment;
 
 /**
@@ -183,7 +184,10 @@ final class HostOptionsHttpTest extends AbstractHttpTestCase
         self::assertStringNotContainsString('pbk-page__header', $public);
         self::assertStringContainsString('pbk-page__header', (string) $this->request('GET', '/p/legacy')->getContent(), 'classic pages keep the title');
 
-        $twig = $this->kernel?->getContainer()->get('test.service_container')->get('twig');
+        self::assertInstanceOf(AdminHttpKernel::class, $this->kernel);
+        $container = $this->kernel->getContainer()->get('test.service_container');
+        self::assertInstanceOf(ContainerInterface::class, $container);
+        $twig = $container->get('twig');
         self::assertInstanceOf(Environment::class, $twig);
         $field = $twig->createTemplate("{{ nowo_page_builder_field('alpha', 'hero_title', {locale: 'es'}) }}")->render([]);
         self::assertStringContainsString('data-pbk-locale-tabs', $field);
