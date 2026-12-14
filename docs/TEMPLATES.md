@@ -141,7 +141,8 @@ scaffolds and the UiKit partials (`action`, `confirm`, `dialog`, `empty`, `flash
 `js/page-builder-inline-edit.js` (public inline editor) and, since 2.2, `js/canvas/v1/page-builder-canvas.module.js`
 (+ `.d.ts`: the canvas as an ES module without auto-boot, for `grapesjs.loader: host`). The public partial
 `public/_field_modal_locale_tabs.html.twig` (2.2, `public.field_modal.locale_tabs`) renders the field modal locale
-tabs through the UiKit `tabs` partial. The GrapesJS editor scripts themselves are loaded at run time
+tabs as an MWG tablist (2.2: `role="tab"` buttons with `aria-selected` and the ids `pbk-field-tab-{locale}` that label
+the modal body, its `role="tabpanel"`; UiKit `tabs` / `tab` / `tab_active` slot classes). The GrapesJS editor scripts themselves are loaded at run time
 by `page-builder-canvas.js` from `grapesjs_config.pluginCdnBase` (esm.sh) — see [CONFIGURATION](CONFIGURATION.md).
 
 ## Translations

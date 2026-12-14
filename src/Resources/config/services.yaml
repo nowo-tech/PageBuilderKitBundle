@@ -185,6 +185,13 @@ services:
             $canvasAssetsTemplate: '%nowo_page_builder_kit.web_ui.canvas_assets_template%'
 
     # 2.2: options of the public page /p/{pageKey} (public.*).
+    # 2.2.1 (ZJU-I1): the field values GET exists only with public.field_modal.locale_tabs.
+    Nowo\PageBuilderKitBundle\Controller\Admin\PageContentFieldApiController:
+        autoconfigure: false
+        tags: ['controller.service_arguments', 'container.service_subscriber']
+        arguments:
+            $localeTabs: '%nowo_page_builder_kit.public.field_modal.locale_tabs%'
+
     Nowo\PageBuilderKitBundle\Ui\PublicPageOptions:
         arguments:
             $includeCanvasStyles: '%nowo_page_builder_kit.public.include_canvas_styles%'

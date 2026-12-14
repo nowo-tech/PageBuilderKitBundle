@@ -20,6 +20,10 @@ final class InternalReturnPathTest extends TestCase
         self::assertSame('/admin/pages?tab=1&x=%2F#top', InternalReturnPath::sanitize('/admin/pages?tab=1&x=%2F#top'));
         $long = '/' . str_repeat('a', InternalReturnPath::MAX_LENGTH - 1);
         self::assertSame($long, InternalReturnPath::sanitize($long));
+        // 2.2.1: dots inside a segment, and dot segments after ? or #, are not path traversal.
+        self::assertSame('/admin/.well-known/x..y/v1.2', InternalReturnPath::sanitize('/admin/.well-known/x..y/v1.2'));
+        self::assertSame('/admin?next=../x#./y', InternalReturnPath::sanitize('/admin?next=../x#./y'));
+        self::assertSame('/admin/%252e%252e/x', InternalReturnPath::sanitize('/admin/%252e%252e/x'));
     }
 
     /** @return iterable<string, array{mixed}> */
@@ -39,6 +43,13 @@ final class InternalReturnPathTest extends TestCase
         yield 'newline' => ["/admin\n"];
         yield 'nul' => ["/admin\0"];
         yield 'non-ascii' => ['/pägina'];
+        yield 'dot segment' => ['/admin/./pages'];
+        yield 'dot-dot segment' => ['/admin/../../logout'];
+        yield 'trailing dot-dot' => ['/admin/..'];
+        yield 'encoded dot' => ['/admin/%2e/pages'];
+        yield 'encoded dot-dot upper' => ['/admin/%2E%2E/logout'];
+        yield 'mixed dot-dot' => ['/admin/.%2e/logout'];
+        yield 'dot-dot before query' => ['/admin/..?x=1'];
         yield 'too long' => ['/' . str_repeat('a', InternalReturnPath::MAX_LENGTH)];
     }
 

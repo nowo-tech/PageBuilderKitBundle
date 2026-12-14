@@ -23,15 +23,21 @@ type FieldInput = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 type SaveResponse = {
   ok?: boolean;
   error?: string;
+  message?: string;
   value?: unknown;
 };
 
-/** Per-locale values of the open field (2.2 locale tabs): `loaded` from the field API, `values` as edited. */
+/**
+ * Per-locale values of the open field (2.2 locale tabs): `loaded` from the field API (sent back as `original`),
+ * `values` as edited and `dirty` = the locales the user edited (2.2.1, ZJU-M1: a locale only viewed is never posted,
+ * so a missing value keeps its default-locale fallback and another editor's later save is not overwritten).
+ */
 type LocaleState = {
   fieldLocale: string;
   active: string;
   loaded: Record<string, unknown> | null;
   values: Record<string, unknown>;
+  dirty: Record<string, boolean>;
 };
 
 function initInlineEdit(): void {
@@ -117,27 +123,45 @@ function initInlineEdit(): void {
     }
   }
 
-  /** Marks the active locale tab: UiKit `tab` / `tab_active` slot classes and `aria-current`. */
+  function tabList(): HTMLElement[] {
+    return tabsEl ? Array.from(tabsEl.querySelectorAll<HTMLElement>('[data-pbk-locale-tab]')) : [];
+  }
+
+  /**
+   * Selects a locale tab (MWG tablist pattern): `aria-selected`, roving `tabindex`, `focusgroupstart`, the UiKit
+   * `tab` / `tab_active` slot classes, and the modal body (role="tabpanel") labelled by the selected tab.
+   */
   function markTabs(locale: string): void {
     if (!tabsEl) return;
     const inactive = tabsEl.getAttribute('data-pbk-class-tab');
     const active = tabsEl.getAttribute('data-pbk-class-tab-active');
-    tabsEl.querySelectorAll<HTMLElement>('[data-pbk-locale-tab]').forEach((tab) => {
+    tabList().forEach((tab) => {
       const current = tab.getAttribute('data-pbk-locale-tab') === locale;
       if (active !== null && inactive !== null) {
         tab.className = current ? active : inactive;
       }
-      if (current) {
-        tab.setAttribute('aria-current', 'true');
-      } else {
-        tab.removeAttribute('aria-current');
+      tab.setAttribute('aria-selected', current ? 'true' : 'false');
+      tab.setAttribute('tabindex', current ? '0' : '-1');
+      tab.toggleAttribute('focusgroupstart', current);
+      if (current && tab.id) {
+        bodyEl?.setAttribute('aria-labelledby', tab.id);
       }
     });
   }
 
+  /** Marks the active locale dirty on the first edit of the control (ZJU-M1). */
+  function watchInput(input: FieldInput): FieldInput {
+    const mark = () => {
+      if (localeState) localeState.dirty[localeState.active] = true;
+    };
+    input.addEventListener('input', mark);
+    input.addEventListener('change', mark);
+    return input;
+  }
+
   /** Replaces the modal control with one holding `value` (same type, options and id). */
   function replaceInput(type: string, value: unknown): void {
-    bodyEl?.querySelector<FieldInput>('#pbk-field-input')?.replaceWith(buildInput(type, value, activeOptions));
+    bodyEl?.querySelector<FieldInput>('#pbk-field-input')?.replaceWith(watchInput(buildInput(type, value, activeOptions)));
   }
 
   /** Loads the field in every locale (GET on the save URL) for the locale tabs. */
@@ -158,7 +182,7 @@ function initInlineEdit(): void {
         // Keep what the editor already typed in the field locale; take the stored values of the others.
         state.loaded = { ...data.values };
         state.values = { ...data.values };
-        if (input) {
+        if (input && state.dirty[state.active]) {
           state.values[state.active] = readInput(type, input);
         }
       })
@@ -174,7 +198,7 @@ function initInlineEdit(): void {
     if (!state || !state.loaded || !activeRoot || !bodyEl || next === state.active) return;
     const type = activeRoot.getAttribute('data-pbk-type') || 'string';
     const input = bodyEl.querySelector<FieldInput>('#pbk-field-input');
-    if (input) {
+    if (input && state.dirty[state.active]) {
       state.values[state.active] = readInput(type, input);
     }
     state.active = next;
@@ -224,7 +248,8 @@ function initInlineEdit(): void {
     bodyEl.appendChild(input);
     if (tabsEl) {
       const fieldLocale = root.getAttribute('data-pbk-locale') || '';
-      localeState = { fieldLocale, active: fieldLocale, loaded: null, values: {} };
+      localeState = { fieldLocale, active: fieldLocale, loaded: null, values: {}, dirty: {} };
+      watchInput(input);
       markTabs(fieldLocale);
       loadLocales(root, localeState);
     }
@@ -315,7 +340,7 @@ function initInlineEdit(): void {
     saveBtn.disabled = true;
     showError('');
 
-    const post = (postLocale: string | null, postValue: unknown) =>
+    const post = (postLocale: string | null, postValue: unknown, original?: { value: unknown }) =>
       fetch(url, {
         method: 'POST',
         headers: {
@@ -332,31 +357,36 @@ function initInlineEdit(): void {
           labels,
           required,
           options,
+          // 2.2.1 (ZJU-M1): the value this modal loaded; the API answers 409 when another editor changed it since.
+          ...(original ? { original: original.value } : {}),
         }),
       }).then(async (res) => {
         const data = (await res.json()) as SaveResponse;
         return { ok: res.ok, status: res.status, data };
       });
 
-    // Locale tabs loaded: save every locale whose value changed (the field locale first, and always), one by one.
-    const queue: Array<[string | null, unknown]> = [];
+    // Locale tabs loaded: save only the locales the user edited (the field locale first), one request each, with the
+    // loaded value as `original`. Not atomic: a refused request stops the queue, the earlier locales stay saved.
+    const queue: Array<[string | null, unknown, { value: unknown } | undefined]> = [];
+    let showsFieldLocale = true;
     if (state && state.loaded) {
-      state.values[state.active] = value;
-      queue.push([state.fieldLocale, state.values[state.fieldLocale]]);
-      Object.keys(state.values).forEach((other) => {
-        if (other !== state.fieldLocale && state.values[other] !== state.loaded?.[other]) {
-          queue.push([other, state.values[other]]);
-        }
-      });
+      const loaded = state.loaded;
+      if (state.dirty[state.active]) {
+        state.values[state.active] = value;
+      }
+      const edited = Object.keys(state.dirty).filter((loc) => state.dirty[loc]);
+      edited.sort((a, b) => (a === state.fieldLocale ? -1 : b === state.fieldLocale ? 1 : 0));
+      edited.forEach((loc) => queue.push([loc, state.values[loc], { value: loaded[loc] ?? null }]));
+      showsFieldLocale = state.dirty[state.fieldLocale] === true;
     } else {
-      queue.push([locale, value]);
+      queue.push([locale, value, undefined]);
     }
 
     let shown: unknown = value;
     const run = (index: number): Promise<SaveResponse | null> => {
       if (index >= queue.length) return Promise.resolve(null);
-      const [postLocale, postValue] = queue[index];
-      return post(postLocale, postValue).then((result) => {
+      const [postLocale, postValue, original] = queue[index];
+      return post(postLocale, postValue, original).then((result) => {
         if (!result.ok) return result.data;
         if (index === 0) shown = result.data.value;
         return run(index + 1);
@@ -367,10 +397,10 @@ function initInlineEdit(): void {
       .then((failure) => {
         saveBtn.disabled = false;
         if (failure) {
-          showError(failure.error || 'Save failed');
+          showError(failure.message || failure.error || 'Save failed');
           return;
         }
-        if (activeRoot) {
+        if (activeRoot && showsFieldLocale) {
           applyValueToDom(activeRoot, type, shown);
         }
         const dialog = modal as HTMLDialogElement;
@@ -427,6 +457,20 @@ function initInlineEdit(): void {
     if (!tab) return;
     ev.preventDefault();
     switchLocale(tab.getAttribute('data-pbk-locale-tab') || '');
+  });
+
+  // Arrow keys / Home / End move between the tabs where focusgroup is not supported; selection follows focus (the
+  // values are already loaded, switching is instant).
+  tabsEl?.addEventListener('keydown', (ev) => {
+    const tabs = tabList();
+    const index = tabs.indexOf(ev.target as HTMLElement);
+    if (index < 0) return;
+    const keys: Record<string, number> = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: tabs.length - 1 };
+    if (!(ev.key in keys)) return;
+    ev.preventDefault();
+    const next = tabs[(keys[ev.key] + tabs.length) % tabs.length];
+    next.focus();
+    switchLocale(next.getAttribute('data-pbk-locale-tab') || '');
   });
 
   // The modal form never submits natively (saves go through fetch). Replaces the former inline

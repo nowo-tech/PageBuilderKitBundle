@@ -67,7 +67,7 @@ final class PageRenderController extends AbstractController
             // 2.2 (public.*): every default renders the 2.1 page.
             'default_locale'    => $this->options->defaultLocale,
             'html_attributes'   => $this->options->htmlAttributes,
-            'canvas_styles'     => $this->options->includeCanvasStyles ? $this->grapesJsFrontendConfig->canvasStyles() : [],
+            'canvas_styles'     => $this->options->includeCanvasStyles ? $this->grapesJsFrontendConfig->publicCanvasStyles() : [],
             'grapes_page_title' => $this->options->grapesPageTitle,
         ]);
     }

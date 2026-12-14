@@ -718,12 +718,25 @@ return safe markup, and `|pbk_harden_html` covers any other editor HTML you prin
 - Field **labels** are multilingual: `labels[locale]` with fallback to `default_locale`, then singular `label`, then the field key.
 - First save from the modal **creates** the field definition on the page document (`structure.fields` + `fieldValues`).
 - API: `POST /admin/page-builder/pages/{pageKey}/fields/{fieldKey}` (CSRF `page_builder_content`, capability `content`).
+  JSON `{locale, value, type, label, labels, required, options}`, plus an optional `original` (2.2): the value the
+  editor loaded; when another editor changed it since, the answer is 409 `PAGE_BUILDER_STALE_EDIT` and nothing is
+  written.
+- API: `GET /admin/page-builder/pages/{pageKey}/fields/{fieldKey}` (capability `content`, `Cache-Control: no-store`,
+  only with `public.field_modal.locale_tabs: true`, else 404): `{ok, pageKey, fieldKey, locales, values}` with the
+  stored scalar of each configured locale, or null.
 - Assets (`page-builder.css` + `page-builder-inline-edit.js`) load once per request when an editable field is rendered. Run `assets:install` so `/bundles/nowopagebuilderkit/...` is available.
 
-With `public.field_modal.locale_tabs: true` (2.2) the modal shows one tab per configured locale (UiKit `tabs`
-partial), starting at the field locale. The script loads every locale from `GET {save URL}` (content capability,
-`Cache-Control: no-store`) and, on **Save**, posts each locale whose value changed through the same field API (CSRF
-header), the field locale first.
+With `public.field_modal.locale_tabs: true` (2.2) the modal shows one tab per configured locale, starting at the
+field locale: a tablist (`role="tab"` buttons with `aria-selected`, `focusgroup="tablist nomemory"`, arrow keys /
+Home / End where `focusgroup` is not supported, UiKit `tab` / `tab_active` classes) whose panel is the modal body. The
+script loads every locale from `GET {save URL}` and, on **Save**, posts only the locales the user edited (typed or
+changed in that tab; viewing a tab is not an edit) through the same field API (CSRF header), the field locale first,
+each with the loaded value as `original`. A locale without a stored value keeps falling back to the default locale
+unless the user edits it. With no edit the modal closes without a request.
+
+The save is **not atomic**: one request per edited locale, in order. When one is refused (validation, or 409 because
+another editor changed that locale since it was loaded) the modal shows the error and stops; the locales saved before
+it stay saved. Reload the page before saving again.
 
 ### Grapes HTML
 

@@ -20,6 +20,7 @@ use function array_keys;
 use function array_values;
 use function hash;
 use function is_array;
+use function is_scalar;
 use function is_string;
 use function json_encode;
 use function sprintf;
@@ -196,7 +197,13 @@ final readonly class ContentFieldsService
      * Read-modify-write of the page structure: under the page lock (1.17), so two editors saving different fields
      * at once both keep their value.
      *
+     * 2.2.1 (REQ-RUNTIME-003 rule 4): with `$checkOriginal`, `$original` is the value the editor loaded (the stored
+     * scalar of that locale, or null); when the stored value changed since and is not already `$value`, the save is
+     * refused with a {@see PageStaleEditException} (`locale.key`) instead of overwriting another editor's value.
+     *
      * @param array{type?: string, label?: string, labels?: array<string, string>, required?: bool, options?: list<string>, default?: mixed}|null $definition
+     *
+     * @throws PageStaleEditException when `$checkOriginal` and the stored value is neither `$original` nor `$value`
      */
     public function saveFieldValue(
         BuilderPage $page,
@@ -204,8 +211,10 @@ final readonly class ContentFieldsService
         string $locale,
         mixed $value,
         ?array $definition = null,
+        bool $checkOriginal = false,
+        mixed $original = null,
     ): void {
-        $this->unit($page, fn (BuilderPage $page) => $this->doSaveFieldValue($page, $key, $locale, $value, $definition));
+        $this->unit($page, fn (BuilderPage $page) => $this->doSaveFieldValue($page, $key, $locale, $value, $definition, $checkOriginal, $original));
     }
 
     /**
@@ -261,11 +270,19 @@ final readonly class ContentFieldsService
     /**
      * @param array{type?: string, label?: string, labels?: array<string, string>, required?: bool, options?: list<string>, default?: mixed}|null $definition
      */
-    private function doSaveFieldValue(BuilderPage $page, string $key, string $locale, mixed $value, ?array $definition): void
+    private function doSaveFieldValue(BuilderPage $page, string $key, string $locale, mixed $value, ?array $definition, bool $checkOriginal = false, mixed $original = null): void
     {
         $document  = $this->requireDocument($page);
         $structure = $this->documentNormalizer->normalize($document->getStructure());
-        $schema    = $this->contentFieldsNormalizer->normalizeSchema($structure['fields'] ?? []);
+        if ($checkOriginal) {
+            // Same view as the field API GET: the stored scalar of that locale, else null.
+            $current = $structure['fieldValues'][$locale][$key] ?? null;
+            $current = is_scalar($current) ? $current : null;
+            if ($this->fingerprint($current) !== $this->fingerprint($original) && $this->fingerprint($current) !== $this->fingerprint($value)) {
+                throw new PageStaleEditException('content', null, [$locale . '.' . $key]);
+            }
+        }
+        $schema = $this->contentFieldsNormalizer->normalizeSchema($structure['fields'] ?? []);
 
         $found = false;
         foreach ($schema as $index => $field) {
