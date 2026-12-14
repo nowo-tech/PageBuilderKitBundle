@@ -98,6 +98,12 @@ Adopting the new options (see [CONFIGURATION](CONFIGURATION.md)):
 - **Content tabs / list key link / public options**: `web_ui.content_panels: tabs`, `web_ui.list_key_link: true`,
   `public.*` replace the matching host template overrides; drop an override once the option covers it.
 - Host templates set through `web_ui.templates` keep working; the new variables are listed in [TEMPLATES](TEMPLATES.md).
+- **Field modal locale tabs** (`public.field_modal.locale_tabs: true`): also turns on the field values endpoint
+  `GET /pages/{pageKey}/fields/{fieldKey}` (404 otherwise). A host template overriding
+  `public/_field_modal_locale_tabs.html.twig` keeps the `data-pbk-locale-tab` buttons (`role="tab"`) and the
+  `pbk-field-tab-{locale}` ids the modal body (`role="tabpanel"`) is labelled by.
+- **Public canvas styles** (`public.include_canvas_styles: true`): list the stylesheets in `grapesjs.canvas_styles` (or
+  the provider); the framework CDN fallback of the canvas iframe is never printed on the public page.
 
 ## To 2.1.1
 

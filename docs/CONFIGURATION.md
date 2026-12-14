@@ -457,10 +457,10 @@ bootCanvas({ loadStack: async () => ({ grapesjs, plugins: [presetWebpage], plugi
 
 | Key | Default | Description |
 | --- | --- | --- |
-| `include_canvas_styles` | `false` | `true`: the public page links the canvas stylesheets (`grapesjs.canvas_styles`, then `grapesjs.canvas_styles_provider`), so it looks like the canvas iframe. |
+| `include_canvas_styles` | `false` | `true`: the public page links the canvas stylesheets (`grapesjs.canvas_styles`, then `grapesjs.canvas_styles_provider`), so it looks like the canvas iframe. Only those explicit URLs: when `canvas_styles` is empty the canvas iframe falls back to the `css_framework` CDN stylesheet (jsdelivr, no SRI), and that fallback is **never** printed on the public page — list your own (self-hosted) stylesheet instead. |
 | `grapes_page_title` | `true` | `false`: GrapesJS pages render without the kit header (`.pbk-page__header` / `<h1>`) and get the modifiers `pbk-public--grapes` (body) and `pbk-page--grapes` (article). Classic pages keep the header. |
 | `html_attributes` | `{}` | Attributes of the public `<html>`, name ⇒ value. Names: `data-*`, `aria-*`, `class`, `dir`, `translate` (lowercase); `on*`, `style`, `lang` and anything else fail the build. Values: string / number (escaped), `true` or `""` (bare attribute), `false` / `null` (omitted). |
-| `field_modal.locale_tabs` | `false` | `true`: the inline field modal (`nowo_page_builder_field`) shows one tab per configured locale (UiKit `tabs` partial); the active tab starts at the field locale. Each locale is loaded with `GET {save URL}` (content capability) and every changed locale is saved through the existing `POST` field API (CSRF). |
+| `field_modal.locale_tabs` | `false` | `true`: the inline field modal (`nowo_page_builder_field`) shows one tab per configured locale (UiKit `tabs` partial); the active tab starts at the field locale. Each locale is loaded with `GET {save URL}` (content capability; this endpoint answers 404 while the option is false) and only the locales the user edited are saved through the existing `POST` field API (CSRF, `original` stale check, one request per locale: not atomic). |
 
 `<html lang>` of the public page falls back to `default_locale` (was `en`) when the page tree carries no locale — a fix
 (the kit controller always sets the request locale, so only a host that renders the template itself is affected).

@@ -1,13 +1,18 @@
 {% trans_default_domain 'NowoPageBuilderKitBundle' %}
 {#
-  2.2 public.field_modal.locale_tabs: one tab per configured locale in the inline field modal (UiKit tabs partial and
-  tab slot classes). page-builder-inline-edit.js switches the tabs in place (no navigation) and loads / saves each
-  locale through the field API. Variables: modal_locales (list of locales), locale (the field locale: active tab).
+  2.2 public.field_modal.locale_tabs: one tab per configured locale in the inline field modal. The tabs switch the
+  modal control in place (no navigation), so they follow the Modern Web Guidance tablist pattern (2.2.1, skill version
+  2026_12_03-43a3eefc): <button role="tab"> in a focusgroup="tablist nomemory" container with role="tablist" (explicit
+  roles and a roving tabindex for browsers without focusgroup), aria-selected + focusgroupstart on the selected tab,
+  and the modal body as the role="tabpanel" labelled by it (set on [data-pbk-modal-body] by _editable_field). Styling
+  uses the UiKit tabs / tab / tab_active slots. page-builder-inline-edit.js loads and saves each locale through the
+  field API. Variables: modal_locales (list of locales), locale (the field locale: selected tab).
 #}
-{% set _tabs = [] %}
-{% for _loc in modal_locales %}
-    {% set _tabs = _tabs|merge([{label: _loc|upper, href: '#', current: _loc == locale, attr: {'data-pbk-locale-tab': _loc}}]) %}
-{% endfor %}
 <div class="pbk-field-modal__tabs" data-pbk-locale-tabs data-pbk-class-tab="{{ nowo_ui_class('tab') }}" data-pbk-class-tab-active="{{ nowo_ui_class('tab_active') }}" data-pbk-label-load-failed="{{ 'public.field.locales_load_failed'|trans|e('html_attr') }}">
-    {{ include(nowo_ui_partial('tabs'), {items: _tabs, aria_label: 'public.field.locales'|trans, region: 'locales', level: 'secondary'}, false) }}
+    <div class="{{ nowo_ui_class('tabs') }}" role="tablist" focusgroup="tablist nomemory" aria-label="{{ 'public.field.locales'|trans|e('html_attr') }}">
+{% for _loc in modal_locales %}
+{% set _current = _loc == locale %}
+        <button type="button" role="tab" id="pbk-field-tab-{{ _loc|e('html_attr') }}" class="{{ _current ? nowo_ui_class('tab_active') : nowo_ui_class('tab') }}" aria-selected="{{ _current ? 'true' : 'false' }}" tabindex="{{ _current ? '0' : '-1' }}"{% if _current %} focusgroupstart{% endif %} data-pbk-locale-tab="{{ _loc|e('html_attr') }}">{{ _loc|upper }}</button>
+{% endfor %}
+    </div>
 </div>

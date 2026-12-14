@@ -9,6 +9,7 @@ use Nowo\PageBuilderKitBundle\Entity\BuilderPage;
 use Nowo\PageBuilderKitBundle\Locale\BuilderLocales;
 use Nowo\PageBuilderKitBundle\Repository\BuilderPageRepository;
 use Nowo\PageBuilderKitBundle\Service\ContentFieldsService;
+use Nowo\PageBuilderKitBundle\Service\PageStaleEditException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -17,6 +18,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 
+use function array_key_exists;
 use function in_array;
 use function is_array;
 use function is_scalar;
@@ -29,12 +31,14 @@ final class PageContentFieldApiController extends AbstractController
         private readonly ContentFieldsService $contentFieldsService,
         private readonly BuilderLocales $builderLocales,
         private readonly CsrfTokenManagerInterface $csrfTokenManager,
+        private readonly bool $localeTabs = false,
     ) {
     }
 
     /**
      * 2.2: the value of one field in every configured locale (`public.field_modal.locale_tabs`). Content capability
      * (route map of the admin access subscriber); a field without a stored value in a locale answers null.
+     * 2.2.1 (ZJU-I1): 404 unless `public.field_modal.locale_tabs` is true (the only consumer of this endpoint).
      */
     #[Route(
         '/pages/{pageKey}/fields/{fieldKey}',
@@ -44,6 +48,10 @@ final class PageContentFieldApiController extends AbstractController
     )]
     public function values(string $pageKey, string $fieldKey): JsonResponse
     {
+        if (!$this->localeTabs) {
+            return new JsonResponse(['error' => 'not_found'], Response::HTTP_NOT_FOUND);
+        }
+
         $page = $this->pageRepository->findOneByPageKey($pageKey);
         if (!$page instanceof BuilderPage) {
             return new JsonResponse(['error' => 'not_found'], Response::HTTP_NOT_FOUND);
@@ -133,7 +141,17 @@ final class PageContentFieldApiController extends AbstractController
                 $locale,
                 $payload['value'] ?? '',
                 $definition,
+                // 2.2.1: optional `original` (the value the editor loaded through the GET); 409 when it is stale.
+                array_key_exists('original', $payload),
+                $payload['original'] ?? null,
             );
+        } catch (PageStaleEditException $stale) {
+            return new JsonResponse([
+                'error'   => PageStaleEditException::ERROR,
+                'code'    => PageStaleEditException::CODE,
+                'message' => 'Another editor changed this value since it was loaded. Reload the page before saving again.',
+                'fields'  => $stale->fields,
+            ], Response::HTTP_CONFLICT);
         } catch (InvalidArgumentException $exception) {
             return new JsonResponse(['error' => $exception->getMessage()], Response::HTTP_BAD_REQUEST);
         }

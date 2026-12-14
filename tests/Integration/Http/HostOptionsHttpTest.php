@@ -192,7 +192,11 @@ final class HostOptionsHttpTest extends AbstractHttpTestCase
         $field = $twig->createTemplate("{{ nowo_page_builder_field('alpha', 'hero_title', {locale: 'es'}) }}")->render([]);
         self::assertStringContainsString('data-pbk-locale-tabs', $field);
         self::assertStringContainsString('data-pbk-locale-tab="en"', $field);
-        self::assertMatchesRegularExpression('/aria-current="page"\s+data-pbk-locale-tab="es"/', $field);
+        self::assertStringContainsString('role="tablist" focusgroup="tablist nomemory"', $field);
+        self::assertMatchesRegularExpression('/role="tab" id="pbk-field-tab-es"[^>]*aria-selected="true" tabindex="0" focusgroupstart data-pbk-locale-tab="es"/', $field);
+        self::assertMatchesRegularExpression('/role="tab" id="pbk-field-tab-en"[^>]*aria-selected="false" tabindex="-1" data-pbk-locale-tab="en"/', $field);
+        self::assertStringContainsString('data-pbk-modal-body role="tabpanel" aria-labelledby="pbk-field-tab-es"', $field);
+        self::assertStringNotContainsString('aria-current', $field);
 
         $values = $this->decode($this->request('GET', self::ADMIN . '/pages/alpha/fields/hero_title'));
         self::assertSame(['en' => 'Welcome', 'es' => 'Hola'], $values['values']);
@@ -204,9 +208,41 @@ final class HostOptionsHttpTest extends AbstractHttpTestCase
         self::assertSame(['en' => null, 'es' => null], $this->decode($this->request('GET', self::ADMIN . '/pages/' . $this->page('blank')->getPageKey() . '/fields/x'))['values'], 'a page without a document');
     }
 
+    public function testTheFieldValuesEndpointNeedsTheLocaleTabsOption(): void
+    {
+        $this->boot(['public' => ['include_canvas_styles' => true]]);
+        $this->page('alpha', $this->sectioned(), true);
+
+        self::assertSame(404, $this->request('GET', self::ADMIN . '/pages/alpha/fields/hero_title')->getStatusCode());
+        $public = (string) $this->request('GET', '/p/alpha')->getContent();
+        self::assertStringNotContainsString('cdn.jsdelivr.net', $public, 'no framework CDN fallback on the public page');
+    }
+
+    public function testTheFieldSaveRefusesAStaleOriginal(): void
+    {
+        $this->boot(['public' => ['field_modal' => ['locale_tabs' => true]]]);
+        $this->page('alpha', $this->sectioned(), true);
+        $url = self::ADMIN . '/pages/alpha/fields/hero_title';
+
+        $stale = $this->request('POST', $url, [], ['X-CSRF-TOKEN' => 'x'], ['locale' => 'es', 'value' => 'Buenas', 'original' => 'Ola']);
+        self::assertSame(409, $stale->getStatusCode());
+        self::assertSame(['es.hero_title'], $this->decode($stale)['fields'] ?? null);
+        self::assertSame('Hola', $this->decode($this->request('GET', $url))['values']['es'] ?? null, 'the stale save changed nothing');
+
+        $saved = $this->request('POST', $url, [], ['X-CSRF-TOKEN' => 'x'], ['locale' => 'es', 'value' => 'Buenas', 'original' => 'Hola']);
+        self::assertSame(200, $saved->getStatusCode());
+        self::assertSame('Buenas', $this->decode($this->request('GET', $url))['values']['es'] ?? null);
+
+        $again = $this->request('POST', $url, [], ['X-CSRF-TOKEN' => 'x'], ['locale' => 'es', 'value' => 'Buenas', 'original' => 'Hola']);
+        self::assertSame(200, $again->getStatusCode(), 'a repeated save of the stored value is not a conflict');
+        $fresh = $this->request('POST', $url, [], ['X-CSRF-TOKEN' => 'x'], ['locale' => 'en', 'value' => 'Hi', 'original' => null]);
+        self::assertSame(409, $fresh->getStatusCode(), 'a locale loaded empty but saved meanwhile');
+        self::assertSame(200, $this->request('POST', $url, [], ['X-CSRF-TOKEN' => 'x'], ['locale' => 'en', 'value' => 'Hi'])->getStatusCode(), 'without original: 2.2 behaviour');
+    }
+
     public function testTheFieldValuesEndpointNeedsTheContentCapability(): void
     {
-        $this->boot(['security' => ['allow_unauthenticated' => false, 'access_roles' => ['ROLE_PB_ADMIN']]]);
+        $this->boot(['security' => ['allow_unauthenticated' => false, 'access_roles' => ['ROLE_PB_ADMIN']], 'public' => ['field_modal' => ['locale_tabs' => true]]]);
         $this->page('alpha', $this->sectioned());
 
         self::assertContains($this->request('GET', self::ADMIN . '/pages/alpha/fields/hero_title')->getStatusCode(), [401, 403, 302]);

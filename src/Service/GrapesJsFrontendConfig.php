@@ -87,6 +87,29 @@ final readonly class GrapesJsFrontendConfig
         return $styles;
     }
 
+    /**
+     * Stylesheets of the public page with `public.include_canvas_styles` (2.2.1, ZJU-L1): only the explicit
+     * `canvas_styles` and the provider's URLs. Never the framework CDN fallback of {@see canvasStyles()} (a jsdelivr
+     * stylesheet without SRI is acceptable in the admin canvas iframe, not on every public page).
+     *
+     * @return list<string>
+     */
+    public function publicCanvasStyles(): array
+    {
+        $styles = array_values($this->canvasStyles);
+        if (!$this->canvasStylesProvider instanceof CanvasStylesProviderInterface) {
+            return $styles;
+        }
+
+        foreach ($this->canvasStylesProvider->styles() as $url) {
+            if (is_string($url) && $url !== '' && !in_array($url, $styles, true)) {
+                $styles[] = $url;
+            }
+        }
+
+        return $styles;
+    }
+
     /** Whether the canvas edits one HTML for every locale (`grapesjs.locale_layout: shared`). */
     public function isSharedLocaleLayout(): bool
     {

@@ -62,8 +62,10 @@
             </header>
 {% if modal_locales|default([]) is not empty %}
             {{ include('@NowoPageBuilderKitBundle/public/_field_modal_locale_tabs.html.twig', {modal_locales: modal_locales, locale: locale}, false) }}
-{% endif %}
+            <div class="pbk-field-modal__body" data-pbk-modal-body role="tabpanel" aria-labelledby="pbk-field-tab-{{ locale|e('html_attr') }}"></div>
+{% else %}
             <div class="pbk-field-modal__body" data-pbk-modal-body></div>
+{% endif %}
             <footer class="pbk-field-modal__foot">
                 <p class="pbk-field-modal__error" data-pbk-modal-error hidden></p>
                 <button type="button" class="pbk-field-modal__btn pbk-field-modal__btn--ghost" data-pbk-modal-close>{{ 'public.field.cancel'|trans }}</button>

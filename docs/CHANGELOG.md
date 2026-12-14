@@ -61,7 +61,7 @@ byte for byte as in 2.1.1.
 - `web_ui.deep_links`: the canvas, content and SEO pages honour `?embed=1` (embed mode: `web_ui.embed_layout_template`,
   `grapesjs.embed_height`, no SEO / versions / preview / back-to-list, `data-pbk-embed` on the page root),
   `?return=<path>` (a Back action; internal paths only — `Util\InternalReturnPath` refuses `//`, backslashes, schemes,
-  whitespace and control characters) and `?section=<prefix>` (the canvas selects `[data-pbk-section]` through
+  whitespace, control characters and `.` / `..` path segments, also percent-encoded as `%2e`) and `?section=<prefix>` (the canvas selects `[data-pbk-section]` through
   `data-pbk-focus-section`; the content page shows only that section's values). The options survive the
   canvas ↔ content ↔ SEO links, the locale tabs and the redirects after a save.
 - `grapesjs.locale_layout: shared`: one canvas HTML for every locale — no locale tabs (a notice links to Content),
@@ -78,9 +78,18 @@ byte for byte as in 2.1.1.
 - `web_ui.list_key_link`: the page key in the list links to its main editor.
 - `public.include_canvas_styles`, `public.grapes_page_title` (false: no kit header on GrapesJS pages, modifiers
   `pbk-public--grapes` / `pbk-page--grapes`), `public.html_attributes` (validated names, escaped values; Twig filter
-  `pbk_html_attrs`) and `public.field_modal.locale_tabs` (one tab per locale in the inline field modal).
+  `pbk_html_attrs`) and `public.field_modal.locale_tabs` (one tab per locale in the inline field modal: an MWG tablist,
+  `role="tab"` buttons with `aria-selected`, `focusgroup="tablist nomemory"` with an arrow-key fallback, and the modal
+  body as the `role="tabpanel"`). The public page links only the explicit `canvas_styles` and the provider's URLs,
+  never the framework CDN fallback the canvas iframe uses when `canvas_styles` is empty.
 - `GET /pages/{pageKey}/fields/{fieldKey}` (`admin_page_builder_field_get`, content capability, `no-store`): the value
-  of one field in every configured locale, used by the field modal locale tabs.
+  of one field in every configured locale, used by the field modal locale tabs; 404 unless
+  `public.field_modal.locale_tabs` is true.
+- The field `POST` accepts an optional `original` (the value the editor loaded): when the stored value of that locale
+  changed since and is not the posted value, it answers 409 `PAGE_BUILDER_STALE_EDIT` (`fields: ["locale.key"]`) and
+  writes nothing. Without `original` it saves as before. The locale-tabs modal posts only the locales the user
+  edited (a per-locale dirty flag set by `input` / `change`), each with its `original`; a modal with no edit closes
+  without a request. The saves are one request per locale, not atomic (see CONCURRENCY).
 - Translations (de, en, es, fr, it, nl, pt) for the new labels.
 
 ### Changed

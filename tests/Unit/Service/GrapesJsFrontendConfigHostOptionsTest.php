@@ -58,4 +58,25 @@ final class GrapesJsFrontendConfigHostOptionsTest extends TestCase
         self::assertTrue($config->blockTokens());
         self::assertSame('80vh', $config->embedHeight());
     }
+
+    #[Test]
+    public function publicStylesNeverUseTheFrameworkCdnFallback(): void
+    {
+        $bare = new GrapesJsFrontendConfig(cssFramework: 'bootstrap5');
+        self::assertSame(['https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css'], $bare->canvasStyles());
+        self::assertSame([], $bare->publicCanvasStyles());
+
+        $explicit = new GrapesJsFrontendConfig(cssFramework: 'bootstrap5', canvasStyles: ['/app.css']);
+        self::assertSame(['/app.css'], $explicit->publicCanvasStyles());
+
+        $provider = new class implements CanvasStylesProviderInterface {
+            public function styles(): array
+            {
+                return ['/build/site.css', '', '/build/site.css'];
+            }
+        };
+        $provided = new GrapesJsFrontendConfig(cssFramework: 'foundation', canvasStylesProvider: $provider);
+        self::assertSame(['/build/site.css'], $provided->publicCanvasStyles());
+        self::assertContains('/build/site.css', $provided->canvasStyles());
+    }
 }
