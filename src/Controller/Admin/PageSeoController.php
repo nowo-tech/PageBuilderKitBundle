@@ -54,6 +54,8 @@ final class PageSeoController extends AbstractController
             throw $this->createNotFoundException(sprintf('Unknown page "%s".', $pageKey));
         }
 
+        // 2.2: deep links (web_ui.deep_links: embed, return), kept by the redirect after a save.
+        $options = $this->pageFactory->requestOptions($request);
         $locales = $this->builderLocales->getAll();
         $locale  = (string) $request->query->get('locale', $this->builderLocales->getDefault());
         if (!in_array($locale, $locales, true)) {
@@ -88,18 +90,19 @@ final class PageSeoController extends AbstractController
             return $this->redirectToRoute('admin_page_builder_seo', [
                 'pageKey' => $pageKey,
                 'locale'  => $locale,
-            ]);
+            ] + $options->query(false));
         }
 
         $formView = $form->createView();
 
         return $this->render($this->pageFactory->template('seo'), $this->pageFactory->context([
-            'page'         => $this->pageFactory->seo($page, $formView),
-            'builder_page' => $page,
-            'page_key'     => $pageKey,
-            'locales'      => $locales,
-            'locale'       => $locale,
-            'form'         => $formView,
+            'page'            => $this->pageFactory->seo($page, $formView, $options),
+            'request_options' => $options,
+            'builder_page'    => $page,
+            'page_key'        => $pageKey,
+            'locales'         => $locales,
+            'locale'          => $locale,
+            'form'            => $formView,
         ]), new Response(null, $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 

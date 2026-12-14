@@ -52,6 +52,7 @@ Page Builder Kit Bundle gives Symfony applications a reusable visual page builde
 - `DocumentService`, `PageRenderProvider`, Twig `nowo_page_builder_render()`
 - Configurable access guard and HTML sanitization, plus an always-on HTML5 final hardener for public output (`|pbk_harden_html`, `|pbk_harden_css`; PHP 8.4 `Dom\HTMLDocument`)
 - Admin pages on the **UiKit page contract** (REQ-UI-003): list / settings / form / show scaffolds, UiKit confirm `<dialog>`s, one host theme for every Nowo bundle, per-page `web_ui.templates` overrides — see [Templates](docs/TEMPLATES.md)
+- Host options (2.2, all opt-in): embed the editor in a host screen (`?embed=1`, validated `?return=`, `?section=`), one shared layout for every locale, host-bundled GrapesJS through a versioned canvas module, Values | Schema content tabs, canvas styles on the public page and `<html>` attributes, locale tabs in the inline field modal — see [Configuration](docs/CONFIGURATION.md#embedding-the-editor-22)
 - CSP-friendly templates: `nonce` from the request attribute `csp_nonce` on every `<script>` / `<style>`, no inline scripts or event handlers, no CDN assets in the admin markup
 - Symfony 8 FrankenPHP demo in `demo/symfony8` (default port **8137**)
 
@@ -152,8 +153,8 @@ Demo default URL: `http://localhost:8137`.
 
 | Area | Status | Command |
 | --- | --- | --- |
-| PHP `src/` coverage | **99.17%** elements (6835/6892; CI gate **≥99%**; every `src/` file is measured: the controllers and repositories are exercised through a real kernel and SQLite in `tests/Integration/Http`) | `make test-coverage` |
-| TS `src/Resources/assets/src` coverage | **96.90%** global (min of statements 99.24% / branches 96.90% / functions 98.00% / lines 99.34%; Vitest + jsdom; gate ≥ 99% lines and statements, ≥ 98% functions, ≥ 96% branches in `vitest.config.ts`) | `make test-ts` |
+| PHP `src/` coverage | **99.33%** elements (7710/7762; CI gate **≥99%**; every `src/` file is measured: the controllers and repositories are exercised through a real kernel and SQLite in `tests/Integration/Http`) | `make test-coverage` |
+| TS `src/Resources/assets/src` coverage | **96.87%** global (min of statements 99.38% / branches 96.87% / functions 99.21% / lines 99.73%; Vitest + jsdom; gate ≥ 99% lines and statements, ≥ 98% functions, ≥ 96% branches in `vitest.config.ts`) | `make test-ts` |
 | Python | **N/A** | — |
 | Unit / bundle QA | Enabled | `make test` |
 | Full release checks | Enabled | `make release-check` |

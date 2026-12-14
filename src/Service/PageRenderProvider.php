@@ -70,6 +70,7 @@ final readonly class PageRenderProvider implements PageRenderProviderInterface
         ?ContentFieldSlotReplacer $contentFieldSlotReplacer = null,
         ?ClassicPageTreeBuilder $classicPageTreeBuilder = null,
         ?PublicHtmlHardener $publicHtmlHardener = null,
+        private bool $sharedLocaleLayout = false,
     ) {
         $providers = $twigContextProviders instanceof Traversable
             ? iterator_to_array($twigContextProviders, false)
@@ -198,7 +199,9 @@ final readonly class PageRenderProvider implements PageRenderProviderInterface
         array $extraContext,
         array &$timings,
     ): array {
-        $localeContent = is_array($structure['localeContent'] ?? null) ? $structure['localeContent'] : [];
+        // 2.2 (grapesjs.locale_layout: shared): one HTML for every locale; a per-locale fork stored before the switch
+        // is ignored until the next canvas save drops it.
+        $localeContent = !$this->sharedLocaleLayout && is_array($structure['localeContent'] ?? null) ? $structure['localeContent'] : [];
         $content       = null;
 
         if (is_array($localeContent[$locale] ?? null)) {

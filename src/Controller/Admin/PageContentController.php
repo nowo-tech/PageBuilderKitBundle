@@ -18,7 +18,9 @@ use Nowo\PageBuilderKitBundle\Service\ContentFieldsNormalizer;
 use Nowo\PageBuilderKitBundle\Service\ContentFieldsService;
 use Nowo\PageBuilderKitBundle\Service\DocumentNormalizer;
 use Nowo\PageBuilderKitBundle\Service\PageStaleEditException;
+use Nowo\PageBuilderKitBundle\Ui\AdminRequestOptions;
 use Nowo\PageBuilderKitBundle\Ui\PageBuilderKitPageFactory;
+use Nowo\PageBuilderKitBundle\Util\ContentSectionFilter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormView;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -28,6 +30,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 
+use function array_column;
 use function array_filter;
 use function array_map;
 use function array_values;
@@ -78,11 +81,16 @@ final class PageContentController extends AbstractController
             $active = $this->builderLocales->getDefault();
         }
 
+        // 2.2: deep links (web_ui.deep_links: embed, return, section) and the panel (web_ui.content_panels: tabs),
+        // kept by the form action and the redirects.
+        $options = $this->pageFactory->requestOptions($request);
+        $back    = ['pageKey' => $pageKey, 'locale' => $active] + ($options->panel !== null ? ['panel' => $options->panel] : []) + $options->query();
+
         if ($request->isMethod('POST') && $request->request->get('action') === 'save_values') {
             if (!$this->validCsrf($request)) {
                 $this->addFlash('danger', 'admin.content.invalid_csrf');
 
-                return $this->redirectToRoute('admin_page_builder_content', ['pageKey' => $pageKey, 'locale' => $active]);
+                return $this->redirectToRoute('admin_page_builder_content', $back);
             }
 
             // 1.17 (REQ-RUNTIME-003): only the editor's intent goes to the service, which merges it onto the values
@@ -117,7 +125,7 @@ final class PageContentController extends AbstractController
                 $this->addFlash('danger', $exception->getMessage());
             }
 
-            return $this->redirectToRoute('admin_page_builder_content', ['pageKey' => $pageKey, 'locale' => $active]);
+            return $this->redirectToRoute('admin_page_builder_content', $back);
         }
 
         $defaultLocale = $this->builderLocales->getDefault();
@@ -125,6 +133,13 @@ final class PageContentController extends AbstractController
         foreach ($schema as $field) {
             $field['display_label'] = $this->contentFieldsNormalizer->resolveLabel($field, $active, $defaultLocale);
             $schemaView[]           = $field;
+        }
+        if ($options->section !== null) {
+            // 2.2 section deep link: only the fields of that section (key = prefix or prefix_*); the values form posts
+            // only them and the service merges them onto the stored values (other fields are kept).
+            $schemaView = ContentSectionFilter::filterSchema($schemaView, $options->section);
+            $keep       = array_column($schemaView, 'key');
+            $schema     = array_values(array_filter($schema, static fn (array $field): bool => in_array($field['key'], $keep, true)));
         }
 
         $referencePages = [];
@@ -136,7 +151,7 @@ final class PageContentController extends AbstractController
 
         /** @var array<string, FormView> $removeForms */
         $removeForms  = [];
-        $schemaAction = $this->generateUrl('admin_page_builder_content_schema', ['pageKey' => $pageKey]);
+        $schemaAction = $this->generateUrl('admin_page_builder_content_schema', ['pageKey' => $pageKey] + $options->query(false));
         foreach ($schemaView as $field) {
             $key               = $field['key'];
             $removeForms[$key] = $this->createForm(ContentSchemaRemoveType::class, [
@@ -159,7 +174,7 @@ final class PageContentController extends AbstractController
                 'action'          => $this->generateUrl('admin_page_builder_content', [
                     'pageKey' => $pageKey,
                     'locale'  => $active,
-                ]),
+                ] + $options->query()),
                 'method' => 'POST',
             ])->createView();
         }
@@ -174,7 +189,9 @@ final class PageContentController extends AbstractController
         ])->createView();
 
         return $this->render($this->pageFactory->template('content'), $this->pageFactory->context([
-            'page'                  => $this->pageFactory->content($page, $schemaAddForm, $valuesForm, $canSchema, $canValues),
+            'page'                  => $this->pageFactory->content($page, $schemaAddForm, $valuesForm, $canSchema, $canValues, $options, $active),
+            'request_options'       => $options,
+            'content_tabs'          => $this->pageFactory->contentTabs(),
             'schema_table'          => $this->pageFactory->schemaTable($schemaView, $removeForms),
             'builder_page'          => $page,
             'pageKey'               => $pageKey,
@@ -183,7 +200,7 @@ final class PageContentController extends AbstractController
             'locales'               => $locales,
             'active_locale'         => $active,
             'field_types'           => ContentFieldType::values(),
-            'can_edit_schema'       => $canSchema,
+            'can_edit_schema'       => $canSchema && $options->section === null,
             'can_edit_values'       => $canValues,
             'reference_pages'       => $referencePages,
             'schema_add_form'       => $schemaAddForm,
@@ -216,10 +233,15 @@ final class PageContentController extends AbstractController
             throw $this->createNotFoundException();
         }
 
+        // 2.2: back to the schema panel (web_ui.content_panels: tabs) with the embed / return options.
+        $back = ['pageKey' => $pageKey]
+            + ($this->pageFactory->contentTabs() ? ['panel' => AdminRequestOptions::PANEL_SCHEMA] : [])
+            + $this->pageFactory->requestOptions($request)->query(false);
+
         if (!$this->validCsrf($request)) {
             $this->addFlash('danger', 'admin.content.invalid_csrf');
 
-            return $this->redirectToRoute('admin_page_builder_content', ['pageKey' => $pageKey]);
+            return $this->redirectToRoute('admin_page_builder_content', $back);
         }
 
         $action        = (string) $request->request->get('schema_action', '');
@@ -260,7 +282,7 @@ final class PageContentController extends AbstractController
 
         } elseif ($action !== 'remove') {
             // Unknown action: nothing to change.
-            return $this->redirectToRoute('admin_page_builder_content', ['pageKey' => $pageKey]);
+            return $this->redirectToRoute('admin_page_builder_content', $back);
         }
 
         try {
@@ -275,7 +297,7 @@ final class PageContentController extends AbstractController
             $this->addFlash('danger', $exception->getMessage());
         }
 
-        return $this->redirectToRoute('admin_page_builder_content', ['pageKey' => $pageKey]);
+        return $this->redirectToRoute('admin_page_builder_content', $back);
     }
 
     /**

@@ -35,6 +35,7 @@ Architecture diagrams (Mermaid): [ARCHITECTURE.md](ARCHITECTURE.md).
   - [Draft vs published](#draft-vs-published)
   - [Page versions (revisions)](#page-versions-revisions)
   - [Edit pencil on public pages](#edit-pencil-on-public-pages)
+  - [Embedding the editor in a host screen (2.2)](#embedding-the-editor-in-a-host-screen-22)
   - [Twig lists / products in Grapes HTML](#twig-lists--products-in-grapes-html)
   - [SEO & accessibility](#seo--accessibility)
   - [Classic sections per locale](#classic-sections-per-locale)
@@ -495,6 +496,27 @@ final class PageBuilderAccessChecker implements PageBuilderKitAccessCheckerInter
 }
 ```
 
+### Embedding the editor in a host screen (2.2)
+
+A host that manages its own site sections can open the kit editor for one page in an iframe or a dialog and come
+back to its own screen. Opt in with `web_ui.deep_links: true`, then link to:
+
+```twig
+{{ path('admin_page_builder_canvas', {pageKey: 'home', embed: 1, return: path('app_site_home'), section: 'hero'}) }}
+```
+
+- `embed=1`: embed layout (`web_ui.embed_layout_template`), editor height `grapesjs.embed_height`, no SEO / versions /
+  preview / back-to-list; the page root carries `data-pbk-embed="1"` (style your shell with `body:has([data-pbk-embed])`).
+- `return=<path>`: a **Back** action to that internal path (anything else is ignored).
+- `section=<prefix>`: the canvas selects `[data-pbk-section="<prefix>"]`; the content page shows only the fields
+  `<prefix>` / `<prefix>_*`.
+
+Pages that share one layout across languages set `grapesjs.locale_layout: shared` and translate their copy with
+content fields; `web_ui.content_panels: tabs` turns the content page into **Values | Schema** tabs and
+`web_ui.list_key_link: true` links each page key in the list to its editor. See
+[CONFIGURATION](CONFIGURATION.md#embedding-the-editor-22) for every option, including the host-bundled canvas
+(`grapesjs.loader: host`) and the public page options (`public.*`).
+
 ### Twig lists / products in Grapes HTML
 
 Provide array context from the host (Doctrine → plain arrays/scalars — sandbox cannot call entity methods):
@@ -697,6 +719,11 @@ return safe markup, and `|pbk_harden_html` covers any other editor HTML you prin
 - First save from the modal **creates** the field definition on the page document (`structure.fields` + `fieldValues`).
 - API: `POST /admin/page-builder/pages/{pageKey}/fields/{fieldKey}` (CSRF `page_builder_content`, capability `content`).
 - Assets (`page-builder.css` + `page-builder-inline-edit.js`) load once per request when an editable field is rendered. Run `assets:install` so `/bundles/nowopagebuilderkit/...` is available.
+
+With `public.field_modal.locale_tabs: true` (2.2) the modal shows one tab per configured locale (UiKit `tabs`
+partial), starting at the field locale. The script loads every locale from `GET {save URL}` (content capability,
+`Cache-Control: no-store`) and, on **Save**, posts each locale whose value changed through the same field API (CSRF
+header), the field locale first.
 
 ### Grapes HTML
 

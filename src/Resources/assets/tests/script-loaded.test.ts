@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const ENTRIES = [
   ['../src/page-builder-canvas', 'page-builder-kit/canvas'],
+  ['../src/page-builder-canvas-module', 'page-builder-kit/canvas'],
   ['../src/page-builder-inline-edit', 'page-builder-kit/inline-edit'],
   ['../src/page-builder-admin', 'page-builder-kit/admin'],
 ] as const;

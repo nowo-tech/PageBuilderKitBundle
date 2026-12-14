@@ -16,6 +16,9 @@ All options live under the root key `nowo_page_builder_kit`.
 - [grapesjs](#grapesjs)
   - [Official plugins (loaded via esm.sh)](#official-plugins-loaded-via-esmsh)
   - [Twig variables in GrapesJS HTML](#twig-variables-in-grapesjs-html)
+  - [Embedding the editor (2.2)](#embedding-the-editor-22)
+  - [Host-bundled canvas (2.2)](#host-bundled-canvas-22)
+- [public](#public)
 - [SEO & Open Graph](#seo--open-graph)
 - [Accessibility helpers](#accessibility-helpers)
   - [Asset uploads](#asset-uploads)
@@ -40,6 +43,17 @@ nowo_page_builder_kit:
         path_prefix: /admin/page-builder
         layout_template: null          # null = nowo_ui_kit.layouts.admin (REQ-UI-003)
         templates: {}                  # per-page overrides, e.g. { index: 'admin/pbk/index.html.twig' }
+        deep_links: false              # 2.2: honour ?embed=1, ?return=<path>, ?section=<prefix>
+        embed_layout_template: null    # 2.2: layout of the embed mode (null: layout_template)
+        canvas_assets_template: null   # 2.2: required with grapesjs.loader: host
+        content_panels: sections       # 2.2: sections | tabs (Values | Schema)
+        list_key_link: false           # 2.2: page key links to its main editor
+    public:                            # 2.2: public page /p/{pageKey} and inline field modal
+        include_canvas_styles: false
+        grapes_page_title: true
+        html_attributes: {}            # e.g. { data-theme: light }
+        field_modal:
+            locale_tabs: false
     seo:
         site_name: ''
         default_og_image: ''
@@ -91,6 +105,11 @@ nowo_page_builder_kit:
                 private: false
                 public_base_url: ''
         canvas_styles: []   # CSS URLs of the canvas iframe; empty → none
+        canvas_styles_provider: null  # 2.2: service id (CanvasStylesProviderInterface), appended at run time
+        locale_layout: per_locale     # 2.2: per_locale | shared
+        loader: kit                   # 2.2: kit | host
+        block_tokens: false           # 2.2: --pbk-block-* tokens size the block tiles
+        embed_height: '100%'          # 2.2: editor height in embed mode
         assets: []          # empty → stock picsum/pravatar placeholders
         plugins:
             preset_webpage: true
@@ -190,6 +209,12 @@ Twig: `nowo_page_builder_can('content')`, `nowo_page_builder_can_edit()`.
 | `path_prefix` | `/admin/page-builder` | URL prefix for **all admin** routes (list, canvas, sections, SEO, versions, document API, asset upload). Must start with `/` and must **not** end with `/`. Public `/p/{pageKey}` is unchanged. |
 | `layout_template` | `null` | Layout the admin pages extend (REQ-UI-003). `null` = UiKit `nowo_ui_kit.layouts.admin` (set it once for every Nowo bundle). The layout must render the UiKit canonical blocks: since 2.0 a 1.x layout that renders only `{% block admin %}` fails the admin pages with a `LogicException` naming the fix (the 1.x bridge was removed). The 1.x default value `@NowoPageBuilderKitBundle/admin/layout.html.twig` (that template was removed in 2.0) is normalised to `null`. |
 | `templates` | `{}` | Per-page template overrides, page id ⇒ template. Ids: `index`, `canvas`, `content`, `seo`, `sections`, `revisions`, `revision_diff`, `templates` (others fail the compilation). Use a thin `{% extends '@!NowoPageBuilderKitBundle/admin/pages/<page>.html.twig' %}` that overrides one data block — see [TEMPLATES](TEMPLATES.md). |
+
+| `deep_links` | `false` | 2.2. `true`: the canvas, content and SEO pages honour `?embed=1` (embed mode), `?return=<path>` (a **Back** action) and `?section=<prefix>` (canvas focus + content filter); the options survive the canvas ↔ content ↔ SEO links and the redirects after a save. `false`: the parameters are ignored (2.1 behaviour). See [Embedding the editor](#embedding-the-editor-22). |
+| `embed_layout_template` | `null` | 2.2. Layout of the admin pages in embed mode (it must render the UiKit canonical blocks). `null`: `layout_template`. In embed mode the page root also carries `data-pbk-embed="1"`, so a host can restyle its normal shell with `body:has([data-pbk-embed])`. |
+| `canvas_assets_template` | `null` | 2.2. Template with the blocks `stylesheets` and `scripts`, printed by the canvas page instead of the kit editor assets when `grapesjs.loader` is `host`. Required (non-empty) with `loader: host`, ignored otherwise. |
+| `content_panels` | `sections` | 2.2. `sections`: schema and values stacked (2.1). `tabs`: a UiKit tab row **Values \| Schema** (`?panel=values\|schema`, Values first and default; a tab the user cannot use is hidden) and value cards with a required mark and a **Details** disclosure (type, key, `[[fields.key]]` token). UiKit theme slots only. |
+| `list_key_link` | `false` | 2.2. `true`: the page key in the list links to its main editor — the canvas for GrapesJS pages when the user has the layout capability, else the content page. |
 
 `web_ui.css_framework` (deprecated since 1.12) was **removed in 2.0**: a leftover key fails the build. The admin pages
 take the CSS stack from `nowo_ui_kit.css_framework` (theme slots); the GrapesJS canvas iframe takes its stylesheets from
@@ -334,6 +359,11 @@ Sanitization runs when `DocumentService` saves widget props and when widgets san
 | `asset_embed_as_base64` | `true` | Embed dropped files as base64 when upload is disabled. Forced `false` when `assets_upload.enabled`. |
 | `assets_upload` | map | See [Asset uploads](#asset-uploads). |
 | `canvas_styles` | `[]` | CSS URLs injected into the canvas iframe (what the edited page looks like). Empty → no extra stylesheet (as with `tailwind`, the 1.x default of the `web_ui.css_framework` key removed in 2.0); list your front-end stylesheets here. The editor's own styles are local assets (`css/grapes.min.css`, `css/grapick.min.css`); the GrapesJS scripts are loaded at run time from `module_base_url` at `cdn_version`. |
+| `canvas_styles_provider` | `null` | 2.2. Id of a service implementing `Nowo\PageBuilderKitBundle\Grapes\CanvasStylesProviderInterface` (`styles(): list<string>`). Its URLs are appended after `canvas_styles` (duplicates skipped) on every render — for hashed Vite / AssetMapper builds. A wrong id or a class that does not implement the interface fails the container build. |
+| `locale_layout` | `per_locale` | 2.2. `per_locale`: one canvas HTML per locale (locale tabs, `localeContent`). `shared`: one HTML and CSS for every locale — no locale tabs (a notice links to **Content**), a save never writes `localeContent` (the server also drops it) and the public page ignores a stored per-locale fork. Translate the copy with content fields. |
+| `loader` | `kit` | 2.2. `kit`: the canvas page prints `css/grapes.min.css`, `css/grapick.min.css` and `js/page-builder-canvas.js`. `host`: it prints the blocks of `web_ui.canvas_assets_template` instead (`page-builder.css` is always printed); the host bundle imports the canvas module — see [Host-bundled canvas](#host-bundled-canvas-22). |
+| `block_tokens` | `false` | 2.2. `true`: the block tiles are sized by the CSS custom properties `--pbk-block-min-height` (`3.25rem`), `--pbk-block-icon-size` (`1.5rem`) and `--pbk-block-media-height` (`2rem`), scoped to `.pbk-canvas--block-tokens`; override them on `:root` or `.pbk-canvas`. `false`: GrapesJS sizes. |
+| `embed_height` | `100%` | 2.2. Editor height in embed mode (instead of `height`). |
 | `assets` | `[]` | Initial Asset Manager entries (`type`, `src`, `name`, `width`, `height`). Empty → stock demo images. |
 | `plugins.*` | mostly `true` | Toggle official plugins (see below). |
 
@@ -381,6 +411,59 @@ final class AppGrapesTwigContextProvider implements GrapesTwigPageContextProvide
     }
 }
 ```
+
+### Embedding the editor (2.2)
+
+With `web_ui.deep_links: true` a host can open the canvas, content or SEO page of one page inside its own screen
+(an iframe or a dialog) and come back:
+
+| Query | Effect |
+| --- | --- |
+| `?embed=1` | Embed mode: the layout is `web_ui.embed_layout_template` (when set), the editor height `grapesjs.embed_height`; SEO, revisions, preview and the back-to-list link are hidden (the canvas keeps a **Content** link). The page root carries `data-pbk-embed="1"`. |
+| `?return=/admin/site/home` | A **Back** action to that path. Only an internal path is accepted: one leading `/`, printable ASCII, no `//`, no backslash, no scheme, no whitespace or control character, at most 2048 bytes; anything else is ignored (never an open redirect). |
+| `?section=hero` | Canvas: the editor selects and scrolls to `[data-pbk-section="hero"]` (`data-pbk-focus-section`), the header names the section; the whole page is still saved. Content: only the fields `hero` / `hero_*` (values only, no schema). Same rule as `ContentSectionFilter` (`[a-z0-9_]+`). |
+
+The three options travel together through the canvas ↔ content links, the locale tabs and the redirects after a save.
+
+### Host-bundled canvas (2.2)
+
+`grapesjs.loader: host` lets the host bundle GrapesJS and its plugins with its own bundler. The kit ships its canvas
+as an ES module at a **stable, versioned path**:
+
+```
+public/bundles/nowopagebuilderkit/js/canvas/v1/page-builder-canvas.module.js   (+ .d.ts)
+```
+
+The `v1` path keeps its exports (`bootCanvas`, `loadGrapesStack`, `focusSection`, `reportBootError`) for every 2.x
+release; a breaking change ships under `v2`. The module does not boot itself:
+
+```ts
+import grapesjs from 'grapesjs';
+import presetWebpage from 'grapesjs-preset-webpage';
+import { bootCanvas } from '../../public/bundles/nowopagebuilderkit/js/canvas/v1/page-builder-canvas.module.js';
+
+bootCanvas({ loadStack: async () => ({ grapesjs, plugins: [presetWebpage], pluginsOpts: {} }) });
+```
+
+```twig
+{# templates/admin/page_builder_canvas_assets.html.twig (web_ui.canvas_assets_template) #}
+{% block stylesheets %}{{ vite_entry_link_tags('page-builder-canvas') }}{% endblock %}
+{% block scripts %}{{ vite_entry_script_tags('page-builder-canvas') }}{% endblock %}
+```
+
+## public
+
+2.2. Options of the public page `/p/{pageKey}` and of the inline field modal. Every default renders the 2.1 output.
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `include_canvas_styles` | `false` | `true`: the public page links the canvas stylesheets (`grapesjs.canvas_styles`, then `grapesjs.canvas_styles_provider`), so it looks like the canvas iframe. |
+| `grapes_page_title` | `true` | `false`: GrapesJS pages render without the kit header (`.pbk-page__header` / `<h1>`) and get the modifiers `pbk-public--grapes` (body) and `pbk-page--grapes` (article). Classic pages keep the header. |
+| `html_attributes` | `{}` | Attributes of the public `<html>`, name ⇒ value. Names: `data-*`, `aria-*`, `class`, `dir`, `translate` (lowercase); `on*`, `style`, `lang` and anything else fail the build. Values: string / number (escaped), `true` or `""` (bare attribute), `false` / `null` (omitted). |
+| `field_modal.locale_tabs` | `false` | `true`: the inline field modal (`nowo_page_builder_field`) shows one tab per configured locale (UiKit `tabs` partial); the active tab starts at the field locale. Each locale is loaded with `GET {save URL}` (content capability) and every changed locale is saved through the existing `POST` field API (CSRF). |
+
+`<html lang>` of the public page falls back to `default_locale` (was `en`) when the page tree carries no locale — a fix
+(the kit controller always sets the request locale, so only a host that renders the template itself is affected).
 
 ## SEO & Open Graph
 

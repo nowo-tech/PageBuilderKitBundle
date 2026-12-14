@@ -25,6 +25,8 @@ use function rtrim;
 
 /**
  * Renders a multilingual content field for host Twig: value for everyone, pencil+modal when canContent().
+ * 2.2: with `public.field_modal.locale_tabs` the modal gets one tab per configured locale (`modal_locales`); the
+ * inline-edit script loads every locale from the field API (GET on the save URL) and saves each changed locale.
  */
 final readonly class InlineContentFieldRenderer implements InlineContentFieldRendererInterface
 {
@@ -40,6 +42,7 @@ final readonly class InlineContentFieldRenderer implements InlineContentFieldRen
         private RequestStack $requestStack,
         private FormFactoryInterface $formFactory,
         private string $assetBasePath = '/bundles/nowopagebuilderkit',
+        private bool $localeTabs = false,
     ) {
     }
 
@@ -213,7 +216,10 @@ final readonly class InlineContentFieldRenderer implements InlineContentFieldRen
             'modal_form'     => $includeAssets
                 ? $this->formFactory->create(InlineFieldModalType::class)->createView()
                 : null,
-        ];
+        ] + ($includeAssets && $this->localeTabs ? [
+            // 2.2 (public.field_modal.locale_tabs): one tab per configured locale in the modal.
+            'modal_locales' => $this->builderLocales->getAll(),
+        ] : []);
     }
 
     private function markAssetsOnce(): bool

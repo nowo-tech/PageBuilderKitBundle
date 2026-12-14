@@ -114,6 +114,40 @@
     overflow: hidden;
 }
 
+/*
+ * 2.2 (all opt-in): embed mode (web_ui.deep_links + ?embed=1), block tokens (grapesjs.block_tokens), shared locale
+ * layout hint. Hosts override the tokens on :root or on .pbk-canvas.
+ */
+.pbk-canvas--embed,
+.pbk-canvas--embed.pbk-canvas--grapesjs-full,
+.pbk-canvas--embed.pbk-canvas--grapesjs-full .pbk-gjs {
+    min-height: 0;
+}
+
+.pbk-canvas--block-tokens {
+    --pbk-block-min-height: 3.25rem;
+    --pbk-block-icon-size: 1.5rem;
+    --pbk-block-media-height: 2rem;
+}
+.pbk-canvas--block-tokens .gjs-block {
+    min-height: var(--pbk-block-min-height);
+}
+.pbk-canvas--block-tokens .gjs-block svg,
+.pbk-canvas--block-tokens .gjs-block .gjs-block-label > i,
+.pbk-canvas--block-tokens .gjs-block [class*="fa-"] {
+    width: var(--pbk-block-icon-size);
+    height: var(--pbk-block-icon-size);
+    font-size: var(--pbk-block-icon-size);
+}
+.pbk-canvas--block-tokens .gjs-block img,
+.pbk-canvas--block-tokens .gjs-block .gjs-block__media {
+    max-height: var(--pbk-block-media-height);
+}
+
+.pbk-content-field__details > summary {
+    cursor: pointer;
+}
+
 /* GrapesJS webpage preset chrome */
 .pbk-gjs .gjs-one-bg { background-color: #1e293b; }
 .pbk-gjs .gjs-two-color { color: #e2e8f0; }

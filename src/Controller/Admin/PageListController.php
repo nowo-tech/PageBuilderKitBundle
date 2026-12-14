@@ -86,6 +86,7 @@ final class PageListController extends AbstractController
             'page'            => $this->pageFactory->index($pages, $pagination, $duplicateForms),
             'pages'           => $pages,
             'engines'         => $engines,
+            'key_links'       => $this->pageFactory->keyLinks($pages),
             'current_page'    => $currentPage,
             'total_pages'     => $totalPages,
             'create_form'     => $this->accessGuard->checker()->canLayout() ? $createForm->createView() : null,

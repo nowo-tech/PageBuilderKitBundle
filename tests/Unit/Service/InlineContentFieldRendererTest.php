@@ -111,6 +111,23 @@ final class InlineContentFieldRendererTest extends TestCase
     }
 
     #[Test]
+    public function localeTabsListTheConfiguredLocalesOnlyWithTheModal(): void
+    {
+        $page = $this->pageWithFields([['key' => 'body', 'type' => 'string', 'label' => 'Body']], ['en' => ['body' => 'Hi']]);
+
+        $this->renderer(page: $page, canContent: true)->render('home', 'body', ['locale' => 'en']);
+        self::assertArrayNotHasKey('modal_locales', $this->renderedContexts[0], 'off by default');
+
+        $renderer = $this->renderer(page: $page, canContent: true, localeTabs: true);
+        $renderer->render('home', 'body', ['locale' => 'en']);
+        self::assertSame(['es', 'en'], $this->renderedContexts[0]['modal_locales']);
+
+        $renderer = $this->renderer(page: $page, localeTabs: true);
+        $renderer->render('home', 'body', ['locale' => 'en']);
+        self::assertArrayNotHasKey('modal_locales', $this->renderedContexts[0], 'no modal without the content capability');
+    }
+
+    #[Test]
     public function usesSchemaDefaultAndBoolEmptyWhenValueMissing(): void
     {
         $page = $this->pageWithFields([
@@ -248,6 +265,7 @@ final class InlineContentFieldRendererTest extends TestCase
         bool $canContent = false,
         ?UrlGeneratorInterface $urlGenerator = null,
         ?RequestStack $requestStack = null,
+        bool $localeTabs = false,
     ): InlineContentFieldRenderer {
         $this->renderedContexts = [];
 
@@ -294,6 +312,7 @@ final class InlineContentFieldRendererTest extends TestCase
             $requestStack ?? new RequestStack(),
             $formFactory,
             '/bundles/nowopagebuilderkit/',
+            $localeTabs,
         );
     }
 }

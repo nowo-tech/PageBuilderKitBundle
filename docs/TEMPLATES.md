@@ -52,6 +52,15 @@ are kept): `builder_page` (the `BuilderPage` entity — the 1.x `page` variable 
 `import_form`, `apply_forms`, `delete_forms` (templates). The 1.x bridge variables `nowo_page_builder_legacy_layout` /
 `nowo_page_builder_legacy_blocks` were removed in 2.0 with the bridge.
 
+2.2 adds optional variables (each one off by default, so a 2.1 host template keeps rendering): `request_options`
+(`Ui\AdminRequestOptions`: `embed`, `returnPath`, `section`, `panel` and `query()` — canvas, content, SEO),
+`focus_section`, `shared_locale_layout`, `content_url`, `block_tokens`, `canvas_assets_template` (canvas),
+`content_tabs` (content), `key_links` (index: page key ⇒ editor URL). With `web_ui.deep_links` the view models also
+change: in embed mode the canvas keeps only a Content action, the SEO page has no Versions action and no Cancel link,
+the back link is the `?return=` path (label `admin.back`) or none, and the page root carries `data-pbk-embed="1"`.
+With `web_ui.content_panels: tabs` the content `SettingsPage` has `current` (`values` or `schema`) and each section an
+`href` (`?panel=`), so the settings scaffold renders the UiKit tab row and only the current panel.
+
 ## Unique pages
 
 - `admin/pages/canvas.html.twig` — the GrapesJS editor (full-height canvas, block manager, locale tabs, save / publish
@@ -129,7 +138,10 @@ scaffolds and the UiKit partials (`action`, `confirm`, `dialog`, `empty`, `flash
 (asset package `nowo_page_builder_kit`): `css/page-builder.css` (token-based layout rules on `pbk-*` classes),
 `css/grapes.min.css` / `css/grapick.min.css` (vendored GrapesJS 0.22.9 / grapick 0.1.13 styles of the canvas),
 `js/page-builder-canvas.js`, `js/page-builder-admin.js` (image upload + media library picker of the content page) and
-`js/page-builder-inline-edit.js` (public inline editor). The GrapesJS editor scripts themselves are loaded at run time
+`js/page-builder-inline-edit.js` (public inline editor) and, since 2.2, `js/canvas/v1/page-builder-canvas.module.js`
+(+ `.d.ts`: the canvas as an ES module without auto-boot, for `grapesjs.loader: host`). The public partial
+`public/_field_modal_locale_tabs.html.twig` (2.2, `public.field_modal.locale_tabs`) renders the field modal locale
+tabs through the UiKit `tabs` partial. The GrapesJS editor scripts themselves are loaded at run time
 by `page-builder-canvas.js` from `grapesjs_config.pluginCdnBase` (esm.sh) — see [CONFIGURATION](CONFIGURATION.md).
 
 ## Translations

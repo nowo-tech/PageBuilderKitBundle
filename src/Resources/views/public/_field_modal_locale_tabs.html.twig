@@ -1,0 +1,13 @@
+{% trans_default_domain 'NowoPageBuilderKitBundle' %}
+{#
+  2.2 public.field_modal.locale_tabs: one tab per configured locale in the inline field modal (UiKit tabs partial and
+  tab slot classes). page-builder-inline-edit.js switches the tabs in place (no navigation) and loads / saves each
+  locale through the field API. Variables: modal_locales (list of locales), locale (the field locale: active tab).
+#}
+{% set _tabs = [] %}
+{% for _loc in modal_locales %}
+    {% set _tabs = _tabs|merge([{label: _loc|upper, href: '#', current: _loc == locale, attr: {'data-pbk-locale-tab': _loc}}]) %}
+{% endfor %}
+<div class="pbk-field-modal__tabs" data-pbk-locale-tabs data-pbk-class-tab="{{ nowo_ui_class('tab') }}" data-pbk-class-tab-active="{{ nowo_ui_class('tab_active') }}" data-pbk-label-load-failed="{{ 'public.field.locales_load_failed'|trans|e('html_attr') }}">
+    {{ include(nowo_ui_partial('tabs'), {items: _tabs, aria_label: 'public.field.locales'|trans, region: 'locales', level: 'secondary'}, false) }}
+</div>

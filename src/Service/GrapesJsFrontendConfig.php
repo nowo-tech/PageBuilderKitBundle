@@ -4,15 +4,32 @@ declare(strict_types=1);
 
 namespace Nowo\PageBuilderKitBundle\Service;
 
+use Nowo\PageBuilderKitBundle\Grapes\CanvasStylesProviderInterface;
 use Nowo\PageBuilderKitBundle\Grapes\GrapesBlockPackRegistry;
 
 use function array_key_exists;
+use function array_values;
+use function in_array;
+use function is_string;
 
 /**
  * Builds the GrapesJS frontend options consumed by the admin canvas.
+ *
+ * 2.2: also the canvas stylesheets shared with the public page ({@see self::canvasStyles()}: `canvas_styles`, then the
+ * optional runtime {@see CanvasStylesProviderInterface}), the locale layout, the editor loader, the block tokens and the
+ * embed height. The defaults keep the 2.1 frontend options byte for byte. Stateless (the provider is asked on every
+ * call): safe in worker mode.
  */
 final readonly class GrapesJsFrontendConfig
 {
+    public const string LOCALE_LAYOUT_PER_LOCALE = 'per_locale';
+
+    public const string LOCALE_LAYOUT_SHARED = 'shared';
+
+    public const string LOADER_KIT = 'kit';
+
+    public const string LOADER_HOST = 'host';
+
     /**
      * @param list<string> $canvasStyles
      * @param array<string, bool> $plugins
@@ -40,7 +57,58 @@ final readonly class GrapesJsFrontendConfig
         private array $twigVariables = [],
         private GrapesBlockPackRegistry $blockPackRegistry = new GrapesBlockPackRegistry(),
         private string $moduleBaseUrl = 'https://esm.sh',
+        private ?CanvasStylesProviderInterface $canvasStylesProvider = null,
+        private string $localeLayout = self::LOCALE_LAYOUT_PER_LOCALE,
+        private string $loader = self::LOADER_KIT,
+        private bool $blockTokens = false,
+        private string $embedHeight = '100%',
     ) {
+    }
+
+    /**
+     * Stylesheets of the canvas iframe (and of the public page with `public.include_canvas_styles`): the configured
+     * `canvas_styles` (as in 2.1), then the provider's URLs that are not already listed.
+     *
+     * @return list<string>
+     */
+    public function canvasStyles(): array
+    {
+        $styles = $this->resolveCanvasStyles();
+        if (!$this->canvasStylesProvider instanceof CanvasStylesProviderInterface) {
+            return $styles;
+        }
+
+        foreach ($this->canvasStylesProvider->styles() as $url) {
+            if (is_string($url) && $url !== '' && !in_array($url, $styles, true)) {
+                $styles[] = $url;
+            }
+        }
+
+        return $styles;
+    }
+
+    /** Whether the canvas edits one HTML for every locale (`grapesjs.locale_layout: shared`). */
+    public function isSharedLocaleLayout(): bool
+    {
+        return $this->localeLayout === self::LOCALE_LAYOUT_SHARED;
+    }
+
+    /** `grapesjs.loader`: `kit` (the kit prints its editor assets) or `host`. */
+    public function loader(): string
+    {
+        return $this->loader;
+    }
+
+    /** Whether the block tiles are sized by the `--pbk-block-*` tokens (`grapesjs.block_tokens`). */
+    public function blockTokens(): bool
+    {
+        return $this->blockTokens;
+    }
+
+    /** Editor height in embed mode (`grapesjs.embed_height`). */
+    public function embedHeight(): string
+    {
+        return $this->embedHeight;
     }
 
     /**
@@ -65,7 +133,7 @@ final readonly class GrapesJsFrontendConfig
             'showDevices'         => $this->showDevices,
             'noticeOnUnload'      => $this->noticeOnUnload,
             'cssFramework'        => $this->cssFramework,
-            'canvasStyles'        => $this->resolveCanvasStyles(),
+            'canvasStyles'        => $this->canvasStyles(),
             'plugins'             => $this->normalizePlugins(),
             'assets'              => $this->assets !== [] ? $this->assets : $this->defaultAssets(),
             'assetEmbedAsBase64'  => $embedAsBase64,

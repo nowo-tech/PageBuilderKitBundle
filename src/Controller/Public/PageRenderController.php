@@ -10,7 +10,9 @@ use Nowo\PageBuilderKitBundle\Entity\BuilderPage;
 use Nowo\PageBuilderKitBundle\Enum\PageStatus;
 use Nowo\PageBuilderKitBundle\Repository\BuilderPageRepository;
 use Nowo\PageBuilderKitBundle\Security\PageBuilderKitAccessCheckerInterface;
+use Nowo\PageBuilderKitBundle\Service\GrapesJsFrontendConfig;
 use Nowo\PageBuilderKitBundle\Service\PageRenderProvider;
+use Nowo\PageBuilderKitBundle\Ui\PublicPageOptions;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -23,6 +25,8 @@ final class PageRenderController extends AbstractController
         private readonly PageRenderProvider $pageRenderProvider,
         private readonly PageBuilderKitAccessCheckerInterface $accessChecker,
         private readonly PageBuilderKitTraceInterface $trace = new NullPageBuilderKitTrace(),
+        private readonly PublicPageOptions $options = new PublicPageOptions(),
+        private readonly GrapesJsFrontendConfig $grapesJsFrontendConfig = new GrapesJsFrontendConfig(),
     ) {
     }
 
@@ -60,6 +64,11 @@ final class PageRenderController extends AbstractController
         return $this->render('@NowoPageBuilderKitBundle/public/page.html.twig', [
             'page_tree'     => $tree,
             'draft_preview' => $draftPreview,
+            // 2.2 (public.*): every default renders the 2.1 page.
+            'default_locale'    => $this->options->defaultLocale,
+            'html_attributes'   => $this->options->htmlAttributes,
+            'canvas_styles'     => $this->options->includeCanvasStyles ? $this->grapesJsFrontendConfig->canvasStyles() : [],
+            'grapes_page_title' => $this->options->grapesPageTitle,
         ]);
     }
 }

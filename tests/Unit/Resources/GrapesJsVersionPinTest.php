@@ -56,7 +56,7 @@ final class GrapesJsVersionPinTest extends TestCase
         self::assertSame('cdnVersion', $parameter->getName());
         self::assertSame($default, $parameter->getDefaultValue());
 
-        $canvas = (string) file_get_contents(dirname(__DIR__, 3) . '/src/Resources/assets/src/page-builder-canvas.ts');
+        $canvas = (string) file_get_contents(dirname(__DIR__, 3) . '/src/Resources/assets/src/page-builder-canvas-module.ts');
         self::assertStringContainsString("config.cdnVersion || '" . $default . "'", $canvas);
     }
 }

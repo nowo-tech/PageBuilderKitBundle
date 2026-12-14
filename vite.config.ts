@@ -49,7 +49,7 @@ function buildTimeLabel(dir: string): string {
   return (info.builtAt as string).replace('T', ' ').replace('Z', ' UTC');
 }
 
-type Entry = 'canvas' | 'inline-edit' | 'admin';
+type Entry = 'canvas' | 'canvas-module' | 'inline-edit' | 'admin';
 
 const entry = process.env.VITE_ENTRY as Entry | undefined;
 
@@ -63,6 +63,26 @@ const configs: Record<Entry, { build: object }> = {
         output: {
           format: 'es' as const,
           entryFileNames: 'js/page-builder-canvas.js',
+          inlineDynamicImports: true,
+        },
+      },
+      minify: true,
+      sourcemap: false,
+    },
+  },
+  // 2.2: the canvas module without auto-boot, for host bundlers (grapesjs.loader: host). Stable, versioned path:
+  // js/canvas/v1/page-builder-canvas.module.js (+ the hand-written .d.ts next to it).
+  'canvas-module': {
+    build: {
+      outDir: 'src/Resources/public',
+      emptyOutDir: false,
+      lib: {
+        entry: 'src/Resources/assets/src/page-builder-canvas-module.ts',
+        formats: ['es'],
+        fileName: () => 'js/canvas/v1/page-builder-canvas.module.js',
+      },
+      rollupOptions: {
+        output: {
           inlineDynamicImports: true,
         },
       },
@@ -107,7 +127,7 @@ const configs: Record<Entry, { build: object }> = {
 const effectiveEntry: Entry = entry && configs[entry] ? entry : 'canvas';
 
 export default defineConfig({
-  // One build id for all three scripts: a hash of the sources and pnpm-lock.yaml (no wall-clock date).
+  // One build id for all the scripts: a hash of the sources and pnpm-lock.yaml (no wall-clock date).
   define: {
     __PAGE_BUILDER_KIT_BUILD_TIME__: JSON.stringify(buildTimeLabel('src/Resources/assets/src')),
   },

@@ -52,6 +52,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+Host options to embed the kit editor in a host screen and to style the public page (podologiapriego-web requests
+PBK-ADMIN and PBK-PUBLIC). Every option is opt-in: with the default configuration the admin and public pages render
+byte for byte as in 2.1.1.
+
+- `web_ui.deep_links`: the canvas, content and SEO pages honour `?embed=1` (embed mode: `web_ui.embed_layout_template`,
+  `grapesjs.embed_height`, no SEO / versions / preview / back-to-list, `data-pbk-embed` on the page root),
+  `?return=<path>` (a Back action; internal paths only — `Util\InternalReturnPath` refuses `//`, backslashes, schemes,
+  whitespace and control characters) and `?section=<prefix>` (the canvas selects `[data-pbk-section]` through
+  `data-pbk-focus-section`; the content page shows only that section's values). The options survive the
+  canvas ↔ content ↔ SEO links, the locale tabs and the redirects after a save.
+- `grapesjs.locale_layout: shared`: one canvas HTML for every locale — no locale tabs (a notice links to Content),
+  saves never write `localeContent` (the document API drops it) and the public page ignores stored per-locale forks.
+- `grapesjs.canvas_styles_provider`: a service implementing the new `Grapes\CanvasStylesProviderInterface`
+  (`styles(): list<string>`) whose URLs are appended after `canvas_styles` at run time (checked at build time by
+  `CanvasStylesProviderPass`).
+- `grapesjs.loader: host` + `web_ui.canvas_assets_template`: the host bundles GrapesJS; the canvas ships as an ES module
+  at the stable path `js/canvas/v1/page-builder-canvas.module.js` (+ `.d.ts`; `bootCanvas({loadStack})`).
+- `grapesjs.block_tokens`: block tiles sized by `--pbk-block-min-height` (3.25rem), `--pbk-block-icon-size` (1.5rem)
+  and `--pbk-block-media-height` (2rem).
+- `web_ui.content_panels: tabs`: Values | Schema tabs (`?panel=`, Values first, unusable tab hidden) and value cards
+  with a required mark and a Details disclosure (type, key, `[[fields.key]]` token).
+- `web_ui.list_key_link`: the page key in the list links to its main editor.
+- `public.include_canvas_styles`, `public.grapes_page_title` (false: no kit header on GrapesJS pages, modifiers
+  `pbk-public--grapes` / `pbk-page--grapes`), `public.html_attributes` (validated names, escaped values; Twig filter
+  `pbk_html_attrs`) and `public.field_modal.locale_tabs` (one tab per locale in the inline field modal).
+- `GET /pages/{pageKey}/fields/{fieldKey}` (`admin_page_builder_field_get`, content capability, `no-store`): the value
+  of one field in every configured locale, used by the field modal locale tabs.
+- Translations (de, en, es, fr, it, nl, pt) for the new labels.
+
+### Changed
+
+- The canvas TypeScript is split into `page-builder-canvas-module.ts` (no side effect but the "script loaded" line) and
+  the `page-builder-canvas.ts` entry that boots it; `js/page-builder-canvas.js` behaves as before.
+- The inline editor ignores clicks once its modal is no longer in the page (a re-rendered fragment).
+
+### Fixed
+
+- `<html lang>` of the public page falls back to `default_locale` instead of `en` when the page tree has no locale.
+
 ## [2.1.1] - 2026-12-13
 
 ### Changed
