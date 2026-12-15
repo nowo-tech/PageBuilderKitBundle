@@ -88,7 +88,7 @@ final readonly class GrapesJsFrontendConfig
     }
 
     /**
-     * Stylesheets of the public page with `public.include_canvas_styles` (2.2.1, ZJU-L1): only the explicit
+     * Stylesheets of the public page with `public.include_canvas_styles` (2.2.0, ZJU-L1): only the explicit
      * `canvas_styles` and the provider's URLs. Never the framework CDN fallback of {@see canvasStyles()} (a jsdelivr
      * stylesheet without SRI is acceptable in the admin canvas iframe, not on every public page).
      *

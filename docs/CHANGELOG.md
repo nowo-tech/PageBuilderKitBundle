@@ -53,6 +53,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Field modal locale tabs (`public.field_modal.locale_tabs`): pressing Save without any edit while the locale values are
+  still loading, or after their load failed, no longer posts the displayed value (which may be the default-locale
+  fallback) without `original`. With nothing edited the modal now closes without a request, as it already did once the
+  values were loaded (ZJY-L1). Code comments that labelled the 2.2.0 ZJU changes as 2.2.1 were relabelled (ZJY-I5).
+
 ## [2.2.0] - 2026-12-14
 
 ### Added

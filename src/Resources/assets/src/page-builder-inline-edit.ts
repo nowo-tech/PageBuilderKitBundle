@@ -29,7 +29,7 @@ type SaveResponse = {
 
 /**
  * Per-locale values of the open field (2.2 locale tabs): `loaded` from the field API (sent back as `original`),
- * `values` as edited and `dirty` = the locales the user edited (2.2.1, ZJU-M1: a locale only viewed is never posted,
+ * `values` as edited and `dirty` = the locales the user edited (2.2.0, ZJU-M1: a locale only viewed is never posted,
  * so a missing value keeps its default-locale fallback and another editor's later save is not overwritten).
  */
 type LocaleState = {
@@ -303,6 +303,14 @@ function initInlineEdit(): void {
       .replace(/>/g, '&gt;');
   }
 
+  function closeModal(): void {
+    const dialog = modal as HTMLDialogElement;
+    if (typeof dialog.close === 'function') dialog.close();
+    modal.hidden = true;
+    activeRoot = null;
+    localeState = null;
+  }
+
   function save(): void {
     if (!activeRoot || !bodyEl || !saveBtn) return;
     const input = bodyEl.querySelector<FieldInput>('#pbk-field-input');
@@ -357,7 +365,7 @@ function initInlineEdit(): void {
           labels,
           required,
           options,
-          // 2.2.1 (ZJU-M1): the value this modal loaded; the API answers 409 when another editor changed it since.
+          // 2.2.0 (ZJU-M1): the value this modal loaded; the API answers 409 when another editor changed it since.
           ...(original ? { original: original.value } : {}),
         }),
       }).then(async (res) => {
@@ -378,6 +386,11 @@ function initInlineEdit(): void {
       edited.sort((a, b) => (a === state.fieldLocale ? -1 : b === state.fieldLocale ? 1 : 0));
       edited.forEach((loc) => queue.push([loc, state.values[loc], { value: loaded[loc] ?? null }]));
       showsFieldLocale = state.dirty[state.fieldLocale] === true;
+    } else if (state && !Object.values(state.dirty).some(Boolean)) {
+      // 2.2.1 (ZJU-L1): the locale values are still loading (or failed to load) and nothing was edited: the displayed
+      // value may be the default-locale fallback, so it is never posted (and there is no `original` to send).
+      closeModal();
+      return;
     } else {
       queue.push([locale, value, undefined]);
     }
@@ -403,11 +416,7 @@ function initInlineEdit(): void {
         if (activeRoot && showsFieldLocale) {
           applyValueToDom(activeRoot, type, shown);
         }
-        const dialog = modal as HTMLDialogElement;
-        if (typeof dialog.close === 'function') dialog.close();
-        modal.hidden = true;
-        activeRoot = null;
-        localeState = null;
+        closeModal();
       })
       .catch(() => {
         saveBtn.disabled = false;

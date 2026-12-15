@@ -38,7 +38,7 @@ final class PageContentFieldApiController extends AbstractController
     /**
      * 2.2: the value of one field in every configured locale (`public.field_modal.locale_tabs`). Content capability
      * (route map of the admin access subscriber); a field without a stored value in a locale answers null.
-     * 2.2.1 (ZJU-I1): 404 unless `public.field_modal.locale_tabs` is true (the only consumer of this endpoint).
+     * 2.2.0 (ZJU-I1): 404 unless `public.field_modal.locale_tabs` is true (the only consumer of this endpoint).
      */
     #[Route(
         '/pages/{pageKey}/fields/{fieldKey}',
