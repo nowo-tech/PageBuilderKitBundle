@@ -1,6 +1,6 @@
 /**
  * 2.2 public.field_modal.locale_tabs: the field modal loads every locale, switches tabs in place and saves the edited
- * locales through the existing field API. 2.2.1 (ZJU-M1 / ZJU-L2): only the locales the user edited are posted, each
+ * locales through the existing field API. 2.2.0 (ZJU-M1 / ZJU-L2): only the locales the user edited are posted, each
  * with the loaded value as `original`, and the tabs follow the MWG tablist pattern.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -270,6 +270,35 @@ describe('field modal locale tabs', () => {
     dialog.close();
     await flush();
     expect(document.querySelector('[data-pbk-modal-error]')?.textContent).toBe('');
+  });
+
+  it('closes an unedited Save without a request while the values are loading (ZJU-L1)', async () => {
+    const fetchMock = vi.fn().mockReturnValueOnce(new Promise(() => {}));
+    vi.stubGlobal('fetch', fetchMock);
+    const dialog = await boot(modal());
+
+    edit();
+    await flush();
+    save();
+    await flush();
+    expect(posts(fetchMock)).toHaveLength(0);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(dialog.close).toHaveBeenCalled();
+    expect(document.querySelector('[data-pbk-value]')?.textContent).toBe('Hello');
+  });
+
+  it('closes an unedited Save without a request after the values failed to load (ZJU-L1)', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(json({}, false, 500));
+    vi.stubGlobal('fetch', fetchMock);
+    const dialog = await boot(modal());
+
+    edit();
+    await flush();
+    await flush();
+    save();
+    await flush();
+    expect(posts(fetchMock)).toHaveLength(0);
+    expect(dialog.close).toHaveBeenCalled();
   });
 
   it('skips the load without a save URL', async () => {

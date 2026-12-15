@@ -72,7 +72,7 @@ function s(e, t = {}) {
 	};
 }
 // src/Resources/assets/src/page-builder-canvas-module.ts
-s("page-builder-kit/canvas", { buildTime: "2026-12-14 16:33 UTC" }).scriptLoaded();
+s("page-builder-kit/canvas", { buildTime: "2026-12-15 04:29 UTC" }).scriptLoaded();
 var c = {
 	blocks_basic: {
 		pkg: "grapesjs-blocks-basic@1.0.2",

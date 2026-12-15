@@ -20,7 +20,7 @@ use function substr;
  * Accepted: a path that starts with exactly one `/` followed by printable ASCII (no space, no control character),
  * at most {@see self::MAX_LENGTH} bytes. Refused: scheme URLs (`https:`, `javascript:` …, they never start with `/`),
  * scheme-relative `//host`, any backslash (`/\host` is `//host` for browsers), control characters (tab, CR, LF and
- * NUL are stripped by URL parsers), whitespace and non-ASCII, and (2.2.1, ZJU-I2) a `.` or `..` path segment, also
+ * NUL are stripped by URL parsers), whitespace and non-ASCII, and (2.2.0, ZJU-I2) a `.` or `..` path segment, also
  * percent-encoded (`%2e`, any case): a dot segment could climb out of the host's admin prefix. Stateless.
  */
 final class InternalReturnPath
