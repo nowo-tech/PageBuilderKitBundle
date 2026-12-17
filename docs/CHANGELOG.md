@@ -54,6 +54,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Browser scripts: `scriptLoaded()` in `logger.ts` now prints each script name once per page (page-wide registry `globalThis.__nowoScriptBanners`, safe against a clobbered global), so a script evaluated twice no longer logs twice (REQ-ASSETS-005). The four built scripts under `src/Resources/public/js/` are rebuilt (`build-info.json` updated). No behaviour change otherwise.
+
 ## [2.2.1] - 2026-12-15
 
 ### Fixed

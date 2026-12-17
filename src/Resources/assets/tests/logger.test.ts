@@ -13,6 +13,7 @@ describe('createBundleLogger', () => {
   let consoleError: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
+    delete (globalThis as { __nowoScriptBanners?: unknown }).__nowoScriptBanners;
     consoleLog = vi.fn();
     consoleDebug = vi.fn();
     consoleInfo = vi.fn();
@@ -52,6 +53,48 @@ describe('createBundleLogger', () => {
     log.scriptLoaded();
     expect(consoleLog).toHaveBeenCalledTimes(1);
     expect(consoleLog.mock.calls[0]?.[0]).toContain('script loaded');
+  });
+
+  it('scriptLoaded() prints each name once per page, also from two loggers', () => {
+    createBundleLogger('once').scriptLoaded();
+    createBundleLogger('once').scriptLoaded();
+    createBundleLogger('other').scriptLoaded();
+    expect(consoleLog).toHaveBeenCalledTimes(2);
+  });
+
+  it('scriptLoaded() replaces a clobbered registry (not a plain object) and still prints once', () => {
+    (globalThis as { __nowoScriptBanners?: unknown }).__nowoScriptBanners = [];
+    const log = createBundleLogger('clobbered');
+    log.scriptLoaded();
+    log.scriptLoaded();
+    expect(consoleLog).toHaveBeenCalledTimes(1);
+  });
+
+  it('scriptLoaded() falls back to the module-scope set when the registry cannot be written', () => {
+    Object.defineProperty(globalThis, '__nowoScriptBanners', {
+      configurable: true,
+      get() {
+        throw new Error('blocked');
+      },
+    });
+    try {
+      const log = createBundleLogger('fallback');
+      log.scriptLoaded();
+      log.scriptLoaded();
+      expect(consoleLog).toHaveBeenCalledTimes(1);
+    } finally {
+      delete (globalThis as { __nowoScriptBanners?: unknown }).__nowoScriptBanners;
+    }
+  });
+
+  it('a quiet page prints nothing and does not use up the name', () => {
+    vi.stubGlobal('NOWO_CONSOLE', 'quiet');
+    createBundleLogger('quiet-name').scriptLoaded();
+    expect(consoleLog).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+    vi.stubGlobal('console', { log: consoleLog, debug: consoleDebug, info: consoleInfo, warn: consoleWarn, error: consoleError });
+    createBundleLogger('quiet-name').scriptLoaded();
+    expect(consoleLog).toHaveBeenCalledTimes(1);
   });
 
   it('setDebug() enables debug; debug() logs when enabled', () => {
