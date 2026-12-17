@@ -153,8 +153,8 @@ Demo default URL: `http://localhost:8137`.
 
 | Area | Status | Command |
 | --- | --- | --- |
-| PHP `src/` coverage | **99.33%** elements (7710/7762; CI gate **≥99%**; every `src/` file is measured: the controllers and repositories are exercised through a real kernel and SQLite in `tests/Integration/Http`) | `make test-coverage` |
-| TS `src/Resources/assets/src` coverage | **96.87%** global (min of statements 99.38% / branches 96.87% / functions 99.21% / lines 99.73%; Vitest + jsdom; gate ≥ 99% lines and statements, ≥ 98% functions, ≥ 96% branches in `vitest.config.ts`) | `make test-ts` |
+| PHP `src/` coverage | **99.33%** elements (7738/7790; CI gate **≥99%**; every `src/` file is measured: the controllers and repositories are exercised through a real kernel and SQLite in `tests/Integration/Http`) | `make test-coverage` |
+| TS `src/Resources/assets/src` coverage | **96.38%** global (min of statements 99.41% / branches 96.38% / functions 99.26% / lines 99.74%; Vitest + jsdom; gate ≥ 99% lines and statements, ≥ 98% functions, ≥ 96% branches in `vitest.config.ts`) | `make test-ts` |
 | Python | **N/A** | — |
 | Unit / bundle QA | Enabled | `make test` |
 | Full release checks | Enabled | `make release-check` |

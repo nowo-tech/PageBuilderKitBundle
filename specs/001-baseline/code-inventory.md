@@ -1,12 +1,12 @@
 # Code inventory — PageBuilderKitBundle (canonical)
 
-**Specs:** [Phase 1](spec.md) · [Phase 2](../002-phase2-grapesjs/spec.md) · [Phase 3](../003-phase3-revisions-templates/spec.md) · [Phase 4](../004-phase4-external-widgets/spec.md) · [Phase 5](../005-content-fields-i18n/spec.md) · [Phase 6](../006-phase6-content-hardening/spec.md) · [Phase 6b](../007-phase6b-content-wave2/spec.md) · [Phase 7](../008-phase7-media-tags-nesting/spec.md) · [Phase 9](../009-product-polish-compliance/spec.md)  
+**Specs:** [Phase 1](spec.md) · [Phase 2](../002-phase2-grapesjs/spec.md) · [Phase 3](../003-phase3-revisions-templates/spec.md) · [Phase 4](../004-phase4-external-widgets/spec.md) · [Phase 5](../005-content-fields-i18n/spec.md) · [Phase 6](../006-phase6-content-hardening/spec.md) · [Phase 6b](../007-phase6b-content-wave2/spec.md) · [Phase 7](../008-phase7-media-tags-nesting/spec.md) · [Phase 9](../009-product-polish-compliance/spec.md) · [Phase 10](../010-host-options-public-styles/spec.md)  
 **Package:** `nowo-tech/page-builder-kit-bundle`  
-**Last audited:** 2026-11-25 (post **v2.1.0**: 2.0.0 private-manager-only and port removals already mapped; 2.1.0 console banner added)
+**Last audited:** 2026-12-17 (post **v2.2.1**; 2.2.0 host options mapped to [spec 010](../010-host-options-public-styles/spec.md))
 
 Maps production files under `src/` to functional requirements across shipped phases (`FR-*`, `FR-P2-*` … `FR-P9-*`, plus relevant `REQ-*`).
 
-**Total production sources:** **211** files (every file tracked under `src/` except the Vitest suite in `src/Resources/assets/tests`; audit: `git ls-files src | grep -v Resources/assets/tests | wc -l`)
+**Total production sources:** **221** files (every file tracked under `src/` except the Vitest suite in `src/Resources/assets/tests`; audit: `git ls-files src | grep -v Resources/assets/tests | wc -l`)
 
 ## Bundle entry
 
@@ -318,7 +318,7 @@ Maps production files under `src/` to functional requirements across shipped pha
 
 | Source file | Purpose | Requirement IDs |
 | --- | --- | --- |
-| `Resources/assets/src/logger.ts` | Bundle logger: `scriptLoaded()` console banner with the build label, quiet switch (`data-nowo-console`, `NOWO_CONSOLE`), debug-gated level methods; used by the three entries ([spec 009](../009-product-polish-compliance/spec.md)) | FR-P9-FE-004, REQ-ASSETS-005 |
+| `Resources/assets/src/logger.ts` | Bundle logger: `scriptLoaded()` console banner with the build label, quiet switch (`data-nowo-console`, `NOWO_CONSOLE`), per-name once-guard on `globalThis.__nowoScriptBanners`, debug-gated level methods; used by the three entries ([spec 009](../009-product-polish-compliance/spec.md)) | FR-P9-FE-004, REQ-ASSETS-005 |
 | `Resources/assets/src/grapes-types.ts` | Typed canvas config/structure helpers | FR-P9-FE-001, REQ-ASSETS-003 |
 | `Resources/assets/src/page-builder-canvas.ts` | Grapes canvas ESM source (strict TS) | FR-ADM-002, FR-P2-ADM-001, FR-P7-TAG-001, FR-P9-FE-002 |
 | `Resources/assets/src/page-builder-inline-edit.ts` | Inline content-field editor source | FR-P5-SCH-005 |
@@ -343,6 +343,21 @@ Maps production files under `src/` to functional requirements across shipped pha
 | `Resources/translations/NowoPageBuilderKitBundle.it.yaml` | Italian catalogue | FR-I18N-001 |
 | `Resources/translations/NowoPageBuilderKitBundle.nl.yaml` | Dutch catalogue | FR-I18N-001 |
 | `Resources/translations/NowoPageBuilderKitBundle.pt.yaml` | Portuguese catalogue | FR-I18N-001 |
+
+## Host options and public styles (2.2.0)
+
+| Source file | Purpose | Requirement IDs |
+| --- | --- | --- |
+| `DependencyInjection/Compiler/CanvasStylesProviderPass.php` | Checks `grapesjs.canvas_styles_provider` at build time ([spec 010](../010-host-options-public-styles/spec.md)) | FR-P10-CANVAS-001 |
+| `Grapes/CanvasStylesProviderInterface.php` | Host port: extra canvas stylesheet URLs ([spec 010](../010-host-options-public-styles/spec.md)) | FR-P10-CANVAS-001 |
+| `Html/HtmlAttributes.php` | Validated, escaped public HTML attributes (`pbk_html_attrs`) ([spec 010](../010-host-options-public-styles/spec.md)) | FR-P10-PUB-002 |
+| `Ui/AdminRequestOptions.php` | Embed / return / section options of the admin pages ([spec 010](../010-host-options-public-styles/spec.md)) | FR-P10-ADM-001, FR-P10-ADM-002 |
+| `Ui/PublicPageOptions.php` | Public page options (canvas styles, Grapes title, attributes) ([spec 010](../010-host-options-public-styles/spec.md)) | FR-P10-PUB-001 |
+| `Util/InternalReturnPath.php` | Internal-path-only guard for `?return=` ([spec 010](../010-host-options-public-styles/spec.md)) | FR-P10-SEC-001 |
+| `Resources/views/public/_field_modal_locale_tabs.html.twig` | Locale tablist of the inline field modal ([spec 010](../010-host-options-public-styles/spec.md)) | FR-P10-FIELD-001 |
+| `Resources/assets/src/page-builder-canvas-module.ts` | Canvas ES module source (`bootCanvas`) ([spec 010](../010-host-options-public-styles/spec.md)) | FR-P10-CANVAS-002 |
+| `Resources/public/js/canvas/v1/page-builder-canvas.module.js` | Built canvas ES module at the stable `v1` path ([spec 010](../010-host-options-public-styles/spec.md)) | FR-P10-CANVAS-002 |
+| `Resources/public/js/canvas/v1/page-builder-canvas.module.d.ts` | Type declarations of the canvas ES module ([spec 010](../010-host-options-public-styles/spec.md)) | FR-P10-CANVAS-002 |
 
 ## Out-of-`src/` Spec Kit anchors (not inventory rows)
 
@@ -382,4 +397,5 @@ Maps production files under `src/` to functional requirements across shipped pha
 | Resources — admin and public Twig | 25 | 25 |
 | Resources — frontend assets | 13 | 13 |
 | Resources — translations | 7 | 7 |
-| **Total production files (`git ls-files src`, without `src/Resources/assets/tests`)** | **211** | **211** |
+| Host options and public styles (2.2.0) | 10 | 10 |
+| **Total production files (`git ls-files src`, without `src/Resources/assets/tests`)** | **221** | **221** |

@@ -35,7 +35,10 @@
  *      __MY_BUNDLE_BUILD_TIME__: JSON.stringify(buildTimeLabel('src/Resources/assets/src')), // "2026-11-23 14:05 UTC"
  *    },
  *
- * 6. Quiet switch: scriptLoaded() prints nothing when <html data-nowo-console="quiet"> or
+ * 6. Once per page: scriptLoaded() remembers every printed name in the page-wide registry
+ *    globalThis.__nowoScriptBanners, so a script evaluated twice (Turbo, a fragment re-inserting its tag) announces once.
+ *
+ * 7. Quiet switch: scriptLoaded() prints nothing when <html data-nowo-console="quiet"> or
  *    globalThis.NOWO_CONSOLE === 'quiet'. The default (print) is unchanged.
  *
  * All methods support multiple arguments (like console.log). Objects are stringified
@@ -52,6 +55,39 @@ function isQuiet(): boolean {
   } catch {
     return false;
   }
+}
+
+type BannerRegistry = Record<string, true>;
+
+const announcedHere = new Set<string>();
+
+function isPlainObject(value: unknown): value is BannerRegistry {
+  return Object.prototype.toString.call(value) === '[object Object]';
+}
+
+/**
+ * Records `name` and tells whether it was announced before. The registry on `globalThis` is shared by every bundle of the
+ * page; page HTML can clobber a window global (DOM named access), so it is used only when it is a plain object, every
+ * access is wrapped in try/catch, and a module-scope set is the fallback. A clobbered global never throws here.
+ */
+function alreadyAnnounced(name: string): boolean {
+  try {
+    const host = globalThis as { __nowoScriptBanners?: unknown };
+    if (!isPlainObject(host.__nowoScriptBanners)) {
+      host.__nowoScriptBanners = {};
+    }
+    const seen = host.__nowoScriptBanners;
+    if (isPlainObject(seen)) {
+      if (seen[name] === true) return true;
+      seen[name] = true;
+      return false;
+    }
+  } catch {
+    // Clobbered or read-only global: fall back to the module-scope set.
+  }
+  const known = announcedHere.has(name);
+  announcedHere.add(name);
+  return known;
 }
 
 export type BundleLoggerOptions = {
@@ -106,6 +142,7 @@ export function createBundleLogger(name: string, options: BundleLoggerOptions = 
   return {
     scriptLoaded(): void {
       if (isQuiet()) return;
+      if (alreadyAnnounced(name)) return;
       if (buildTime !== undefined && buildTime !== '') {
         console.log(
           `%c${EMOJI.script} ${prefix} script loaded, build: %c${buildTime}`,
