@@ -24,70 +24,67 @@ function n(t, n, r) {
 	} : t.localeContent[i] = e());
 	return t;
 }
-// src/Resources/assets/src/logger.ts
-function r() {
-	try {
-		return globalThis.NOWO_CONSOLE === "quiet" || typeof document < "u" && document.documentElement.dataset.nowoConsole === "quiet";
-	} catch {
-		return !1;
-	}
-}
-var i = /* @__PURE__ */ new Set();
-function a(e) {
+var r = /* @__PURE__ */ new Set();
+function i(e) {
 	return Object.prototype.toString.call(e) === "[object Object]";
 }
-function o(e) {
+function a(e) {
 	try {
 		let t = globalThis;
-		a(t.__nowoScriptBanners) || (t.__nowoScriptBanners = {});
+		i(t.__nowoScriptBanners) || (t.__nowoScriptBanners = {});
 		let n = t.__nowoScriptBanners;
-		if (a(n)) return n[e] === !0 || (n[e] = !0, !1);
+		if (i(n)) return n[e] === !0 || (n[e] = !0, !1);
 	} catch {}
-	let t = i.has(e);
-	return i.add(e), t;
+	let t = r.has(e);
+	return r.add(e), t;
 }
-var s = {
+var o = {
 	script: "color:#0ea5e9;font-weight:bold",
 	debug: "color:#6b7280",
 	info: "color:#2563eb",
 	warn: "color:#d97706",
 	error: "color:#dc2626;font-weight:bold"
-}, c = {
+}, s = {
 	script: "📦",
 	debug: "🔍",
 	info: "ℹ️",
 	warn: "⚠️",
 	error: "❌"
 };
-function l(e) {
+function c(e) {
 	return e.map((e) => typeof e == "object" && e && !(e instanceof Error) ? JSON.stringify(e) : e);
 }
-function u(e, t = {}) {
-	let n = `[${e}]`, { buildTime: i } = t, a = !1;
+// src/Resources/assets/src/page-builder-canvas-module.ts
+(function(e, t = {}) {
+	let n = `[${e}]`, { buildTime: r } = t, i = !1;
 	return {
 		scriptLoaded() {
-			r() || o(e) || (i !== void 0 && i !== "" ? console.log(`%c${c.script} ${n} script loaded, build: %c${i}`, s.script, "color:#059669") : console.log(`%c${c.script} ${n} script loaded`, s.script));
+			(function() {
+				try {
+					return globalThis.NOWO_CONSOLE === "quiet" || typeof document < "u" && document.documentElement.dataset.nowoConsole === "quiet";
+				} catch {
+					return !1;
+				}
+			})() || a(e) || (r !== void 0 && r !== "" ? console.log(`%c${s.script} ${n} script loaded, build: %c${r}`, o.script, "color:#059669") : console.log(`%c${s.script} ${n} script loaded`, o.script));
 		},
 		setDebug(e) {
-			a = e;
+			i = e;
 		},
 		debug(...e) {
-			a && (e.length > 0 ? console.debug(`%c${c.debug} ${n}`, s.debug, ...l(e)) : console.debug(`%c${c.debug} ${n}`, s.debug));
+			i && (e.length > 0 ? console.debug(`%c${s.debug} ${n}`, o.debug, ...c(e)) : console.debug(`%c${s.debug} ${n}`, o.debug));
 		},
 		info(...e) {
-			a && (e.length > 0 ? console.info(`%c${c.info} ${n}`, s.info, ...l(e)) : console.info(`%c${c.info} ${n}`, s.info));
+			i && (e.length > 0 ? console.info(`%c${s.info} ${n}`, o.info, ...c(e)) : console.info(`%c${s.info} ${n}`, o.info));
 		},
 		warn(...e) {
-			a && (e.length > 0 ? console.warn(`%c${c.warn} ${n}`, s.warn, ...l(e)) : console.warn(`%c${c.warn} ${n}`, s.warn));
+			i && (e.length > 0 ? console.warn(`%c${s.warn} ${n}`, o.warn, ...c(e)) : console.warn(`%c${s.warn} ${n}`, o.warn));
 		},
 		error(...e) {
-			a && (e.length > 0 ? console.error(`%c${c.error} ${n}`, s.error, ...l(e)) : console.error(`%c${c.error} ${n}`, s.error));
+			i && (e.length > 0 ? console.error(`%c${s.error} ${n}`, o.error, ...c(e)) : console.error(`%c${s.error} ${n}`, o.error));
 		}
 	};
-}
-// src/Resources/assets/src/page-builder-canvas-module.ts
-u("page-builder-kit/canvas", { buildTime: "2026-12-17 07:54 UTC" }).scriptLoaded();
-var d = {
+})("page-builder-kit/canvas", { buildTime: "2026-12-21 16:34 UTC" }).scriptLoaded();
+var l = {
 	blocks_basic: {
 		pkg: "grapesjs-blocks-basic@1.0.2",
 		opts: {
@@ -157,15 +154,15 @@ var d = {
 	}
 };
 /* v8 ignore next 4 -- native dynamic import of a remote ESM URL; tests inject an importer */
-async function f(e) {
+async function u(e) {
 	let t = await import(
 		/* @vite-ignore */
 		e
 );
 	return t.default || t;
 }
-var p = /^[a-z0-9_]+$/;
-async function m(e, t = f) {
+var d = /^[a-z0-9_]+$/;
+async function f(e, t = u) {
 	let n = (e.pluginCdnBase || "https://esm.sh").replace(/\/$/, ""), r = await t(`${n}/grapesjs@${e.cdnVersion || "0.22.9"}`), i = [], a = {}, o = e.plugins || {};
 	for (let r of [
 		"blocks_basic",
@@ -184,7 +181,7 @@ async function m(e, t = f) {
 		"preset_webpage"
 	]) {
 		if (!o[r] || r === "custom_code" && e.allowCustomCode === !1) continue;
-		let s = d[r];
+		let s = l[r];
 		if (s) try {
 			let e = await t(`${n}/${s.pkg}`);
 			i.push(e), a[e] = { ...s.opts }, r === "preset_webpage" && (a[e].modalImportContent = (e) => e.getHtml() + "<style>" + e.getCss() + "</style>");
@@ -198,18 +195,18 @@ async function m(e, t = f) {
 		pluginsOpts: a
 	};
 }
-function h(e, t, n) {
+function p(e, t, n) {
 	e.textContent = t || "", n ? e.setAttribute("data-pbk-state", "error") : t ? e.setAttribute("data-pbk-state", "success") : e.removeAttribute("data-pbk-state");
 }
-function g(e, t, n) {
+function m(e, t, n) {
 	let r = e.getAttribute("data-pbk-class-tab"), i = e.getAttribute("data-pbk-class-tab-active");
 	t.forEach(function(e) {
 		let t = e.getAttribute("data-pbk-locale-tab") === n;
 		i !== null && r !== null && (e.className = t ? i : r), t ? e.setAttribute("aria-current", "page") : e.removeAttribute("aria-current");
 	});
 }
-function _(e, t) {
-	if (!p.test(t)) return !1;
+function h(e, t) {
+	if (!d.test(t)) return !1;
 	try {
 		let n = e.getWrapper().find("[data-pbk-section=\"" + t + "\"]"), r = Array.isArray(n) ? n[0] : void 0;
 		return r ? (e.select(r), e.Canvas && typeof e.Canvas.scrollTo == "function" && e.Canvas.scrollTo(r, {
@@ -220,17 +217,17 @@ function _(e, t) {
 		return !1;
 	}
 }
-function v(e = {}) {
-	return y(e.importer ?? f, e);
+function g(e = {}) {
+	return _(e.importer ?? u, e);
 }
-async function y(r = f, i = {}) {
+async function _(r = u, i = {}) {
 	let a = document.getElementById("page-builder-canvas");
 	if (!a) return;
 	let o = a, s = o.querySelector("[data-pbk-status]"), c = (e, t = !1) => {
-		s && h(s, e, t);
+		s && p(s, e, t);
 	};
 	c(o.getAttribute("data-pbk-label-loading") || "Loading GrapesJS…");
-	let l = o.getAttribute("data-pbk-save-url"), u = o.getAttribute("data-pbk-publish-url"), d = o.getAttribute("data-pbk-unpublish-url"), p = o.getAttribute("data-pbk-label-draft") || "draft", v = o.getAttribute("data-pbk-label-published") || "published", y = o.getAttribute("data-pbk-csrf"), b = o.getAttribute("data-pbk-document-token") || "", x = o.getAttribute("data-pbk-default-locale") || "en", S = t(o, "data-pbk-grapes-config", {}), C = !!S.allowScripts, w = S.allowCustomCode !== !1, T = S.compoundExamples !== !1, E = S.a11yHelpers !== !1, D = S.twig && typeof S.twig == "object" ? S.twig : {}, O = t(o, "data-pbk-structure", {
+	let l = o.getAttribute("data-pbk-save-url"), d = o.getAttribute("data-pbk-publish-url"), g = o.getAttribute("data-pbk-unpublish-url"), _ = o.getAttribute("data-pbk-label-draft") || "draft", v = o.getAttribute("data-pbk-label-published") || "published", y = o.getAttribute("data-pbk-csrf"), b = o.getAttribute("data-pbk-document-token") || "", x = o.getAttribute("data-pbk-default-locale") || "en", S = t(o, "data-pbk-grapes-config", {}), C = !!S.allowScripts, w = S.allowCustomCode !== !1, T = S.compoundExamples !== !1, E = S.a11yHelpers !== !1, D = S.twig && typeof S.twig == "object" ? S.twig : {}, O = t(o, "data-pbk-structure", {
 		version: 2,
 		engine: "grapesjs",
 		html: "",
@@ -241,7 +238,7 @@ async function y(r = f, i = {}) {
 	M.length || (M = [x]), k || (O = n(O, M, x));
 	let N = x, P, F, I;
 	try {
-		({grapesjs: P, plugins: F, pluginsOpts: I} = await (i.loadStack ? i.loadStack(S) : m(S, r)));
+		({grapesjs: P, plugins: F, pluginsOpts: I} = await (i.loadStack ? i.loadStack(S) : f(S, r)));
 	} catch (e) {
 		console.error(e), c("Failed to load GrapesJS: " + (e instanceof Error ? e.message : String(e)), !0);
 		return;
@@ -312,7 +309,7 @@ async function y(r = f, i = {}) {
 		try {
 			R.stopCommand("core:component-outline");
 		} catch {}
-		n.grapes && Object.keys(n.grapes).length ? R.loadProjectData(n.grapes) : n.html ? (R.setComponents(n.html), R.setStyle(n.css || "")) : (R.setComponents(""), R.setStyle("")), g(o, j, t);
+		n.grapes && Object.keys(n.grapes).length ? R.loadProjectData(n.grapes) : n.html ? (R.setComponents(n.html), R.setStyle(n.css || "")) : (R.setComponents(""), R.setStyle("")), m(o, j, t);
 	}
 	function H() {
 		var e = R.getProjectData(), t = R.getHtml(), n = R.getCss();
@@ -322,7 +319,7 @@ async function y(r = f, i = {}) {
 			grapes: e
 		}, (k || N === x) && (O.html = t, O.css = n, O.grapes = e), O.version = 2, O.engine = "grapesjs", O.sections = [];
 	}
-	function U() {
+	(function() {
 		var e = R.BlockManager, t = R.DomComponents;
 		if (e.add("pbk-section", {
 			label: "Section",
@@ -1227,17 +1224,16 @@ async function y(r = f, i = {}) {
 				}));
 			});
 		}
-	}
-	U(), V(N), A && (typeof R.onReady == "function" ? R.onReady(function() {
-		_(R, A);
-	}) : _(R, A)), j.forEach(function(e) {
+	})(), V(N), A && (typeof R.onReady == "function" ? R.onReady(function() {
+		h(R, A);
+	}) : h(R, A)), j.forEach(function(e) {
 		e.addEventListener("click", function(t) {
 			t.preventDefault();
 			var n = e.getAttribute("data-pbk-locale-tab");
 			n && n !== N && (H(), V(n));
 		});
 	});
-	function W(e, t) {
+	function U(e, t) {
 		return fetch(e, {
 			method: "POST",
 			headers: {
@@ -1253,8 +1249,8 @@ async function y(r = f, i = {}) {
 			});
 		});
 	}
-	function G() {
-		return l ? (H(), z("Saving…"), W(l, {
+	function W() {
+		return l ? (H(), z("Saving…"), U(l, {
 			structure: O,
 			widgetPropsByLocale: {},
 			baseToken: b
@@ -1264,11 +1260,11 @@ async function y(r = f, i = {}) {
 			return z(e instanceof Error ? e.message : "Save failed", !0), !1;
 		})) : (z("Save URL missing", !0), Promise.resolve(!1));
 	}
-	function K(e) {
+	function G(e) {
 		o.setAttribute("data-pbk-page-status", e);
 		var t = document.querySelector("[data-pbk-status-badge]");
 		if (t) {
-			t.setAttribute("data-pbk-status-value", e), t.textContent = e === "published" ? v : p;
+			t.setAttribute("data-pbk-status-value", e), t.textContent = e === "published" ? v : _;
 			var n = t.getAttribute(e === "published" ? "data-pbk-class-published" : "data-pbk-class-draft");
 			n !== null && (t.className = n);
 		}
@@ -1278,39 +1274,36 @@ async function y(r = f, i = {}) {
 			t.hidden = e !== "published";
 		});
 	}
-	function q() {
-		return u ? G().then(function(e) {
-			if (e) return z("Publishing…"), W(u, {}).then(function(e) {
-				K(typeof e.status == "string" ? e.status : "published"), z("Published.");
+	function K() {
+		return d ? W().then(function(e) {
+			if (e) return z("Publishing…"), U(d, {}).then(function(e) {
+				G(typeof e.status == "string" ? e.status : "published"), z("Published.");
 			});
 		}).catch(function(e) {
 			z(e instanceof Error ? e.message : "Publish failed", !0);
 		}) : (z("Publish URL missing", !0), Promise.resolve());
 	}
-	function J() {
-		return d ? (z("Moving to draft…"), W(d, {}).then(function(e) {
-			K(typeof e.status == "string" ? e.status : "draft"), z("Saved as draft. Public /p/… returns 404 until published again.");
-		}).catch(function(e) {
-			z(e instanceof Error ? e.message : "Unpublish failed", !0);
-		})) : (z("Unpublish URL missing", !0), Promise.resolve());
-	}
 	document.querySelectorAll("[data-pbk-action=\"save\"]").forEach(function(e) {
 		e.addEventListener("click", function() {
-			G();
+			W();
 		});
 	}), document.querySelectorAll("[data-pbk-action=\"publish\"]").forEach(function(e) {
 		e.addEventListener("click", function() {
-			q();
+			K();
 		});
 	}), document.querySelectorAll("[data-pbk-action=\"unpublish\"]").forEach(function(e) {
 		e.addEventListener("click", function() {
-			J();
+			g ? (z("Moving to draft…"), U(g, {}).then(function(e) {
+				G(typeof e.status == "string" ? e.status : "draft"), z("Saved as draft. Public /p/… returns 404 until published again.");
+			}).catch(function(e) {
+				z(e instanceof Error ? e.message : "Unpublish failed", !0);
+			})) : (z("Unpublish URL missing", !0), Promise.resolve());
 		});
 	});
 }
-function b(e) {
+function v(e) {
 	console.error(e);
 	let t = document.querySelector("[data-pbk-status]");
-	t && h(t, "GrapesJS boot error: " + (e instanceof Error ? e.message : String(e)), !0);
+	t && p(t, "GrapesJS boot error: " + (e instanceof Error ? e.message : String(e)), !0);
 }
-export { y as boot, v as bootCanvas, _ as focusSection, f as importDefault, m as loadGrapesStack, b as reportBootError };
+export { _ as boot, g as bootCanvas, h as focusSection, u as importDefault, f as loadGrapesStack, v as reportBootError };
