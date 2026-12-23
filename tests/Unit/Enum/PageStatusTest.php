@@ -15,8 +15,8 @@ final class PageStatusTest extends TestCase
     #[Test]
     public function draftAndPublishedValues(): void
     {
-        self::assertSame('draft', PageStatus::Draft->value);
-        self::assertSame('published', PageStatus::Published->value);
+        self::assertSame(PageStatus::Draft, PageStatus::from('draft'));
+        self::assertSame(PageStatus::Published, PageStatus::from('published'));
     }
 
     #[Test]

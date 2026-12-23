@@ -7,7 +7,6 @@ namespace Nowo\PageBuilderKitBundle\Security;
 use Nowo\PageBuilderKitBundle\Enum\PageBuilderCapability;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
-use function is_string;
 
 /**
  * Role-based access driven by nowo_page_builder_kit.security.*_roles (BlogKit-style).
@@ -77,7 +76,7 @@ final readonly class ConfigurablePageBuilderKitAccessChecker implements PageBuil
             ? $capability->value
             : $capability;
 
-        if (!is_string($key) || $key === '') {
+        if ($key === '') {
             return false;
         }
 

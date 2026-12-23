@@ -23,9 +23,9 @@ final class PageBuilderCapabilityTest extends TestCase
             PageBuilderCapability::Publish,
             PageBuilderCapability::Templates,
         ], $all);
-        self::assertSame('layout', PageBuilderCapability::Layout->value);
-        self::assertSame('content', PageBuilderCapability::Content->value);
-        self::assertSame('publish', PageBuilderCapability::Publish->value);
-        self::assertSame('templates', PageBuilderCapability::Templates->value);
+        self::assertSame(PageBuilderCapability::Layout, PageBuilderCapability::from('layout'));
+        self::assertSame(PageBuilderCapability::Content, PageBuilderCapability::from('content'));
+        self::assertSame(PageBuilderCapability::Publish, PageBuilderCapability::from('publish'));
+        self::assertSame(PageBuilderCapability::Templates, PageBuilderCapability::from('templates'));
     }
 }
