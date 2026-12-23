@@ -7,7 +7,6 @@ namespace Nowo\PageBuilderKitBundle\Security;
 use Nowo\PageBuilderKitBundle\Enum\PageBuilderCapability;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
-
 /**
  * Role-based access driven by nowo_page_builder_kit.security.*_roles (BlogKit-style).
  *
