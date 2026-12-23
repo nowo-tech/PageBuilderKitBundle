@@ -24,9 +24,9 @@ final class HtmlSanitizeStrategyTest extends TestCase
     #[Test]
     public function casesMatchKnownStrategies(): void
     {
-        self::assertSame('none', HtmlSanitizeStrategy::None->value);
-        self::assertSame('strip', HtmlSanitizeStrategy::Strip->value);
-        self::assertSame('allowlist', HtmlSanitizeStrategy::Allowlist->value);
-        self::assertSame('service', HtmlSanitizeStrategy::Service->value);
+        self::assertSame(HtmlSanitizeStrategy::None, HtmlSanitizeStrategy::from('none'));
+        self::assertSame(HtmlSanitizeStrategy::Strip, HtmlSanitizeStrategy::from('strip'));
+        self::assertSame(HtmlSanitizeStrategy::Allowlist, HtmlSanitizeStrategy::from('allowlist'));
+        self::assertSame(HtmlSanitizeStrategy::Service, HtmlSanitizeStrategy::from('service'));
     }
 }
