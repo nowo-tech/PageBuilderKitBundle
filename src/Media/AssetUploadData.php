@@ -107,6 +107,7 @@ final class AssetUploadData
 
         $values['path'] = $moved->getPathname();
         self::put($upload, $values);
+        // @igor-ignore - WeakMap keyed by the per-request VO; entries are collected with it.
         unset(self::$origins[$upload]);
 
         return $moved->getPathname();
