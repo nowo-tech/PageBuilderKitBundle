@@ -15,76 +15,68 @@ function t(e, t, n) {
 		return n;
 	}
 }
-function n(t, n, r) {
-	t.localeContent && typeof t.localeContent == "object" || (t.localeContent = {});
-	for (let i of n) t.localeContent[i] || (i === r && (t.html || t.css || t.grapes && Object.keys(t.grapes).length) ? t.localeContent[i] = {
-		html: t.html || "",
-		css: t.css || "",
-		grapes: t.grapes || {}
-	} : t.localeContent[i] = e());
-	return t;
-}
-var r = /* @__PURE__ */ new Set();
-function i(e) {
+var n = /* @__PURE__ */ new Set();
+function r(e) {
 	return Object.prototype.toString.call(e) === "[object Object]";
 }
-function a(e) {
-	try {
-		let t = globalThis;
-		i(t.__nowoScriptBanners) || (t.__nowoScriptBanners = {});
-		let n = t.__nowoScriptBanners;
-		if (i(n)) return n[e] === !0 || (n[e] = !0, !1);
-	} catch {}
-	let t = r.has(e);
-	return r.add(e), t;
-}
-var o = {
+var i = {
 	script: "color:#0ea5e9;font-weight:bold",
 	debug: "color:#6b7280",
 	info: "color:#2563eb",
 	warn: "color:#d97706",
 	error: "color:#dc2626;font-weight:bold"
-}, s = {
+}, a = {
 	script: "📦",
 	debug: "🔍",
 	info: "ℹ️",
 	warn: "⚠️",
 	error: "❌"
 };
-function c(e) {
+function o(e) {
 	return e.map((e) => typeof e == "object" && e && !(e instanceof Error) ? JSON.stringify(e) : e);
 }
 // src/Resources/assets/src/page-builder-canvas-module.ts
 (function(e, t = {}) {
-	let n = `[${e}]`, { buildTime: r } = t, i = !1;
+	let s = `[${e}]`, { buildTime: c } = t, l = !1;
 	return {
 		scriptLoaded() {
-			(function() {
+			(
+			// src/Resources/assets/src/logger.ts
+			function() {
 				try {
 					return globalThis.NOWO_CONSOLE === "quiet" || typeof document < "u" && document.documentElement.dataset.nowoConsole === "quiet";
 				} catch {
 					return !1;
 				}
-			})() || a(e) || (r !== void 0 && r !== "" ? console.log(`%c${s.script} ${n} script loaded, build: %c${r}`, o.script, "color:#059669") : console.log(`%c${s.script} ${n} script loaded`, o.script));
+			})() || function(e) {
+				try {
+					let t = globalThis;
+					r(t.__nowoScriptBanners) || (t.__nowoScriptBanners = {});
+					let n = t.__nowoScriptBanners;
+					if (r(n)) return n[e] === !0 || (n[e] = !0, !1);
+				} catch {}
+				let t = n.has(e);
+				return n.add(e), t;
+			}(e) || (c !== void 0 && c !== "" ? console.log(`%c${a.script} ${s} script loaded, build: %c${c}`, i.script, "color:#059669") : console.log(`%c${a.script} ${s} script loaded`, i.script));
 		},
 		setDebug(e) {
-			i = e;
+			l = e;
 		},
 		debug(...e) {
-			i && (e.length > 0 ? console.debug(`%c${s.debug} ${n}`, o.debug, ...c(e)) : console.debug(`%c${s.debug} ${n}`, o.debug));
+			l && (e.length > 0 ? console.debug(`%c${a.debug} ${s}`, i.debug, ...o(e)) : console.debug(`%c${a.debug} ${s}`, i.debug));
 		},
 		info(...e) {
-			i && (e.length > 0 ? console.info(`%c${s.info} ${n}`, o.info, ...c(e)) : console.info(`%c${s.info} ${n}`, o.info));
+			l && (e.length > 0 ? console.info(`%c${a.info} ${s}`, i.info, ...o(e)) : console.info(`%c${a.info} ${s}`, i.info));
 		},
 		warn(...e) {
-			i && (e.length > 0 ? console.warn(`%c${s.warn} ${n}`, o.warn, ...c(e)) : console.warn(`%c${s.warn} ${n}`, o.warn));
+			l && (e.length > 0 ? console.warn(`%c${a.warn} ${s}`, i.warn, ...o(e)) : console.warn(`%c${a.warn} ${s}`, i.warn));
 		},
 		error(...e) {
-			i && (e.length > 0 ? console.error(`%c${s.error} ${n}`, o.error, ...c(e)) : console.error(`%c${s.error} ${n}`, o.error));
+			l && (e.length > 0 ? console.error(`%c${a.error} ${s}`, i.error, ...o(e)) : console.error(`%c${a.error} ${s}`, i.error));
 		}
 	};
-})("page-builder-kit/canvas", { buildTime: "2026-12-21 16:34 UTC" }).scriptLoaded();
-var l = {
+})("page-builder-kit/canvas", { buildTime: "2026-12-29 17:11 UTC" }).scriptLoaded();
+var s = {
 	blocks_basic: {
 		pkg: "grapesjs-blocks-basic@1.0.2",
 		opts: {
@@ -154,15 +146,15 @@ var l = {
 	}
 };
 /* v8 ignore next 4 -- native dynamic import of a remote ESM URL; tests inject an importer */
-async function u(e) {
+async function c(e) {
 	let t = await import(
 		/* @vite-ignore */
 		e
 );
 	return t.default || t;
 }
-var d = /^[a-z0-9_]+$/;
-async function f(e, t = u) {
+var l = /^[a-z0-9_]+$/;
+async function u(e, t = c) {
 	let n = (e.pluginCdnBase || "https://esm.sh").replace(/\/$/, ""), r = await t(`${n}/grapesjs@${e.cdnVersion || "0.22.9"}`), i = [], a = {}, o = e.plugins || {};
 	for (let r of [
 		"blocks_basic",
@@ -181,10 +173,10 @@ async function f(e, t = u) {
 		"preset_webpage"
 	]) {
 		if (!o[r] || r === "custom_code" && e.allowCustomCode === !1) continue;
-		let s = l[r];
-		if (s) try {
-			let e = await t(`${n}/${s.pkg}`);
-			i.push(e), a[e] = { ...s.opts }, r === "preset_webpage" && (a[e].modalImportContent = (e) => e.getHtml() + "<style>" + e.getCss() + "</style>");
+		let c = s[r];
+		if (c) try {
+			let e = await t(`${n}/${c.pkg}`);
+			i.push(e), a[e] = { ...c.opts }, r === "preset_webpage" && (a[e].modalImportContent = (e) => e.getHtml() + "<style>" + e.getCss() + "</style>");
 		} catch (e) {
 			console.warn("[PBK] Failed to load GrapesJS plugin", r, e);
 		}
@@ -195,18 +187,11 @@ async function f(e, t = u) {
 		pluginsOpts: a
 	};
 }
-function p(e, t, n) {
+function d(e, t, n) {
 	e.textContent = t || "", n ? e.setAttribute("data-pbk-state", "error") : t ? e.setAttribute("data-pbk-state", "success") : e.removeAttribute("data-pbk-state");
 }
-function m(e, t, n) {
-	let r = e.getAttribute("data-pbk-class-tab"), i = e.getAttribute("data-pbk-class-tab-active");
-	t.forEach(function(e) {
-		let t = e.getAttribute("data-pbk-locale-tab") === n;
-		i !== null && r !== null && (e.className = t ? i : r), t ? e.setAttribute("aria-current", "page") : e.removeAttribute("aria-current");
-	});
-}
-function h(e, t) {
-	if (!d.test(t)) return !1;
+function f(e, t) {
+	if (!l.test(t)) return !1;
 	try {
 		let n = e.getWrapper().find("[data-pbk-section=\"" + t + "\"]"), r = Array.isArray(n) ? n[0] : void 0;
 		return r ? (e.select(r), e.Canvas && typeof e.Canvas.scrollTo == "function" && e.Canvas.scrollTo(r, {
@@ -217,33 +202,41 @@ function h(e, t) {
 		return !1;
 	}
 }
-function g(e = {}) {
-	return _(e.importer ?? u, e);
+function p(e = {}) {
+	return m(e.importer ?? c, e);
 }
-async function _(r = u, i = {}) {
-	let a = document.getElementById("page-builder-canvas");
-	if (!a) return;
-	let o = a, s = o.querySelector("[data-pbk-status]"), c = (e, t = !1) => {
-		s && p(s, e, t);
+async function m(n = c, r = {}) {
+	let i = document.getElementById("page-builder-canvas");
+	if (!i) return;
+	let a = i, o = a.querySelector("[data-pbk-status]"), s = (e, t = !1) => {
+		o && d(o, e, t);
 	};
-	c(o.getAttribute("data-pbk-label-loading") || "Loading GrapesJS…");
-	let l = o.getAttribute("data-pbk-save-url"), d = o.getAttribute("data-pbk-publish-url"), g = o.getAttribute("data-pbk-unpublish-url"), _ = o.getAttribute("data-pbk-label-draft") || "draft", v = o.getAttribute("data-pbk-label-published") || "published", y = o.getAttribute("data-pbk-csrf"), b = o.getAttribute("data-pbk-document-token") || "", x = o.getAttribute("data-pbk-default-locale") || "en", S = t(o, "data-pbk-grapes-config", {}), C = !!S.allowScripts, w = S.allowCustomCode !== !1, T = S.compoundExamples !== !1, E = S.a11yHelpers !== !1, D = S.twig && typeof S.twig == "object" ? S.twig : {}, O = t(o, "data-pbk-structure", {
+	s(a.getAttribute("data-pbk-label-loading") || "Loading GrapesJS…");
+	let l = a.getAttribute("data-pbk-save-url"), p = a.getAttribute("data-pbk-publish-url"), m = a.getAttribute("data-pbk-unpublish-url"), h = a.getAttribute("data-pbk-label-draft") || "draft", g = a.getAttribute("data-pbk-label-published") || "published", _ = a.getAttribute("data-pbk-csrf"), v = a.getAttribute("data-pbk-document-token") || "", y = a.getAttribute("data-pbk-default-locale") || "en", b = t(a, "data-pbk-grapes-config", {}), x = !!b.allowScripts, S = b.allowCustomCode !== !1, C = b.compoundExamples !== !1, w = b.a11yHelpers !== !1, T = b.twig && typeof b.twig == "object" ? b.twig : {}, E = t(a, "data-pbk-structure", {
 		version: 2,
 		engine: "grapesjs",
 		html: "",
 		css: "",
 		grapes: {},
 		localeContent: {}
-	}), k = o.getAttribute("data-pbk-locale-layout") === "shared", A = o.getAttribute("data-pbk-focus-section") || "", j = k ? [] : Array.from(o.querySelectorAll("[data-pbk-locale-tab]")), M = j.map((e) => e.getAttribute("data-pbk-locale-tab")).filter((e) => typeof e == "string" && e !== "");
-	M.length || (M = [x]), k || (O = n(O, M, x));
-	let N = x, P, F, I;
+	}), D = a.getAttribute("data-pbk-locale-layout") === "shared", O = a.getAttribute("data-pbk-focus-section") || "", k = D ? [] : Array.from(a.querySelectorAll("[data-pbk-locale-tab]")), A = k.map((e) => e.getAttribute("data-pbk-locale-tab")).filter((e) => typeof e == "string" && e !== "");
+	A.length || (A = [y]), D || (E = function(t, n, r) {
+		t.localeContent && typeof t.localeContent == "object" || (t.localeContent = {});
+		for (let i of n) t.localeContent[i] || (i === r && (t.html || t.css || t.grapes && Object.keys(t.grapes).length) ? t.localeContent[i] = {
+			html: t.html || "",
+			css: t.css || "",
+			grapes: t.grapes || {}
+		} : t.localeContent[i] = e());
+		return t;
+	}(E, A, y));
+	let j = y, M, N, P;
 	try {
-		({grapesjs: P, plugins: F, pluginsOpts: I} = await (i.loadStack ? i.loadStack(S) : f(S, r)));
+		({grapesjs: M, plugins: N, pluginsOpts: P} = await (r.loadStack ? r.loadStack(b) : u(b, n)));
 	} catch (e) {
-		console.error(e), c("Failed to load GrapesJS: " + (e instanceof Error ? e.message : String(e)), !0);
+		console.error(e), s("Failed to load GrapesJS: " + (e instanceof Error ? e.message : String(e)), !0);
 		return;
 	}
-	let L = S.showDevices === !1 ? [] : [
+	let F = b.showDevices === !1 ? [] : [
 		{
 			name: "Desktop",
 			width: ""
@@ -258,31 +251,101 @@ async function _(r = u, i = {}) {
 			width: "375px",
 			widthMedia: "480px"
 		}
-	], R = P.init({
+	], I = M.init({
 		container: "#gjs",
-		height: S.height || "calc(100vh - 220px)",
+		height: b.height || "calc(100vh - 220px)",
 		width: "auto",
 		fromElement: !1,
 		storageManager: !1,
-		noticeOnUnload: !!S.noticeOnUnload,
-		showDevices: S.showDevices !== !1,
-		plugins: F,
-		pluginsOpts: I,
-		canvas: { styles: Array.isArray(S.canvasStyles) ? S.canvasStyles : [] },
-		deviceManager: { devices: L },
+		noticeOnUnload: !!b.noticeOnUnload,
+		showDevices: b.showDevices !== !1,
+		plugins: N,
+		pluginsOpts: P,
+		canvas: { styles: Array.isArray(b.canvasStyles) ? b.canvasStyles : [] },
+		deviceManager: { devices: F },
 		assetManager: {
-			embedAsBase64: S.assetEmbedAsBase64 === !0,
-			assets: Array.isArray(S.assets) ? S.assets : [],
-			upload: S.uploadUrl || !1,
+			embedAsBase64: b.assetEmbedAsBase64 === !0,
+			assets: Array.isArray(b.assets) ? b.assets : [],
+			upload: b.uploadUrl || !1,
 			uploadName: "files",
 			multiUpload: !0,
 			autoAdd: 1,
 			credentials: "same-origin",
-			headers: S.assetCsrf ? { "X-CSRF-TOKEN": S.assetCsrf } : {}
+			headers: b.assetCsrf ? { "X-CSRF-TOKEN": b.assetCsrf } : {}
 		},
 		selectorManager: { componentFirst: !0 }
 	});
-	S.assetsLibraryUrl && fetch(S.assetsLibraryUrl, {
+	function L(e, t = !1) {
+		s(e, t);
+	}
+	function R(t) {
+		j = t;
+		var n = D ? E.grapes && Object.keys(E.grapes).length || E.html ? {
+			html: E.html || "",
+			css: E.css || "",
+			grapes: E.grapes || {}
+		} : E.localeContent && E.localeContent[y] || e() : E.localeContent[t] || e();
+		try {
+			I.stopCommand("core:component-outline");
+		} catch {}
+		n.grapes && Object.keys(n.grapes).length ? I.loadProjectData(n.grapes) : n.html ? (I.setComponents(n.html), I.setStyle(n.css || "")) : (I.setComponents(""), I.setStyle("")), function(e, t, n) {
+			let r = e.getAttribute("data-pbk-class-tab"), i = e.getAttribute("data-pbk-class-tab-active");
+			t.forEach(function(e) {
+				let t = e.getAttribute("data-pbk-locale-tab") === n;
+				i !== null && r !== null && (e.className = t ? i : r), t ? e.setAttribute("aria-current", "page") : e.removeAttribute("aria-current");
+			});
+		}(a, k, t);
+	}
+	function z() {
+		var e = I.getProjectData(), t = I.getHtml(), n = I.getCss();
+		D ? E.localeContent = {} : E.localeContent[j] = {
+			html: t,
+			css: n,
+			grapes: e
+		}, (D || j === y) && (E.html = t, E.css = n, E.grapes = e), E.version = 2, E.engine = "grapesjs", E.sections = [];
+	}
+	function B(e, t) {
+		return fetch(e, {
+			method: "POST",
+			headers: {
+				"Content-Type": "application/json",
+				"X-CSRF-TOKEN": _ || "",
+				Accept: "application/json"
+			},
+			body: JSON.stringify(t)
+		}).then(function(e) {
+			return e.json().then(function(t) {
+				if (!e.ok) throw Error(t && (t.message || t.error) || "HTTP " + e.status);
+				return t;
+			});
+		});
+	}
+	function V() {
+		return l ? (z(), L("Saving…"), B(l, {
+			structure: E,
+			widgetPropsByLocale: {},
+			baseToken: v
+		}).then(function(e) {
+			return e && typeof e.token == "string" && (v = e.token), L("Saved."), !0;
+		}).catch(function(e) {
+			return L(e instanceof Error ? e.message : "Save failed", !0), !1;
+		})) : (L("Save URL missing", !0), Promise.resolve(!1));
+	}
+	function H(e) {
+		a.setAttribute("data-pbk-page-status", e);
+		var t = document.querySelector("[data-pbk-status-badge]");
+		if (t) {
+			t.setAttribute("data-pbk-status-value", e), t.textContent = e === "published" ? g : h;
+			var n = t.getAttribute(e === "published" ? "data-pbk-class-published" : "data-pbk-class-draft");
+			n !== null && (t.className = n);
+		}
+		document.querySelectorAll("[data-pbk-action=\"publish\"]").forEach(function(t) {
+			t.hidden = e === "published";
+		}), document.querySelectorAll("[data-pbk-action=\"unpublish\"]").forEach(function(t) {
+			t.hidden = e !== "published";
+		});
+	}
+	b.assetsLibraryUrl && fetch(b.assetsLibraryUrl, {
 		credentials: "same-origin",
 		headers: { Accept: "application/json" }
 	}).then(function(e) {
@@ -290,37 +353,10 @@ async function _(r = u, i = {}) {
 	}).then(function(e) {
 		var t = e && Array.isArray(e.data) ? e.data : [];
 		if (t.length) try {
-			R.AssetManager.add(t);
+			I.AssetManager.add(t);
 		} catch {}
-	}).catch(function() {}), c("");
-	function z(e, t = !1) {
-		c(e, t);
-	}
-	function B() {
-		return O.grapes && Object.keys(O.grapes).length || O.html ? {
-			html: O.html || "",
-			css: O.css || "",
-			grapes: O.grapes || {}
-		} : O.localeContent && O.localeContent[x] || e();
-	}
-	function V(t) {
-		N = t;
-		var n = k ? B() : O.localeContent[t] || e();
-		try {
-			R.stopCommand("core:component-outline");
-		} catch {}
-		n.grapes && Object.keys(n.grapes).length ? R.loadProjectData(n.grapes) : n.html ? (R.setComponents(n.html), R.setStyle(n.css || "")) : (R.setComponents(""), R.setStyle("")), m(o, j, t);
-	}
-	function H() {
-		var e = R.getProjectData(), t = R.getHtml(), n = R.getCss();
-		k ? O.localeContent = {} : O.localeContent[N] = {
-			html: t,
-			css: n,
-			grapes: e
-		}, (k || N === x) && (O.html = t, O.css = n, O.grapes = e), O.version = 2, O.engine = "grapesjs", O.sections = [];
-	}
-	(function() {
-		var e = R.BlockManager, t = R.DomComponents;
+	}).catch(function() {}), s(""), function() {
+		var e = I.BlockManager, t = I.DomComponents;
 		if (e.add("pbk-section", {
 			label: "Section",
 			category: "Layout",
@@ -357,7 +393,7 @@ async function _(r = u, i = {}) {
 			label: "Container",
 			category: "Layout",
 			content: "<div class=\"pbk-container\" style=\"max-width:1100px;margin:0 auto;padding:1rem;min-height:60px;border:1px dashed #ccc;\"></div>"
-		}), T && (t.addType("pbk-compound-hero", { model: { defaults: {
+		}), C && (t.addType("pbk-compound-hero", { model: { defaults: {
 			name: "Hero",
 			tagName: "section",
 			attributes: {
@@ -983,7 +1019,7 @@ async function _(r = u, i = {}) {
 			category: "Compound",
 			media: "<svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9.5 9.5a2.5 2.5 0 0 1 4.6 1.2c0 1.5-2.1 2-2.1 3.3M12 17h.01\"/></svg>",
 			content: { type: "pbk-compound-faq" }
-		})), (Array.isArray(S.blockPacks) ? S.blockPacks : []).forEach(function(t) {
+		})), (Array.isArray(b.blockPacks) ? b.blockPacks : []).forEach(function(t) {
 			if (t && typeof t == "object") {
 				var n = Array.isArray(t.blocks) ? t.blocks : [], r = t.name || "Host";
 				n.forEach(function(t) {
@@ -997,7 +1033,7 @@ async function _(r = u, i = {}) {
 					}
 				});
 			}
-		}), w && e.add("pbk-custom-html", {
+		}), S && e.add("pbk-custom-html", {
 			label: "Custom HTML",
 			category: "Extra",
 			media: "<svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\"><path d=\"M8 8l-4 4 4 4M16 8l4 4-4 4M13 6l-2 12\"/></svg>",
@@ -1010,13 +1046,13 @@ async function _(r = u, i = {}) {
 				},
 				content: "<div class=\"pbk-custom-placeholder\">Custom HTML block — edit in code view</div>"
 			}
-		}), C && e.add("pbk-script", {
+		}), x && e.add("pbk-script", {
 			label: "Script",
 			category: "Extra",
 			media: "<svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\"><rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><path d=\"M9 9h6M9 13h4\"/></svg>",
 			content: "<script>/* custom script */<\/script>"
-		}), D.enabled !== !1 && D.canvasHelpers !== !1) {
-			var n = Array.isArray(D.variables) ? D.variables : [];
+		}), T.enabled !== !1 && T.canvasHelpers !== !1) {
+			var n = Array.isArray(T.variables) ? T.variables : [];
 			n.length || (n = [
 				{
 					name: "title",
@@ -1060,7 +1096,7 @@ async function _(r = u, i = {}) {
 				content: "<h1>{{ title }}</h1><p class=\"pbk-muted\">{{ pageKey }} · {{ locale }}</p>"
 			});
 		}
-		var r = Array.isArray(S.contentFields) ? S.contentFields : [];
+		var r = Array.isArray(b.contentFields) ? b.contentFields : [];
 		if (r.forEach(function(t) {
 			if (t && t.key) {
 				var n = t.sample || "[[fields." + t.key + "]]";
@@ -1074,7 +1110,7 @@ async function _(r = u, i = {}) {
 			label: "Slot help",
 			category: "Content fields",
 			content: "<p class=\"pbk-muted\" style=\"font-size:.85rem\">Use <code>[[fields.key]]</code> (no Twig) or <code>{{ fields.key }}</code> (Twig). Nested: <code>[[fields.group.sub]]</code>, <code>[[fields.list.0.item]]</code>.</p>"
-		}), E) {
+		}), w) {
 			var i = [
 				{
 					type: "text",
@@ -1171,35 +1207,7 @@ async function _(r = u, i = {}) {
 					id: e.key,
 					name: (e.label || e.key) + (e.type ? " (" + e.type + ")" : "")
 				});
-			});
-			function e(e, t) {
-				if (t) {
-					for (var n = null, i = 0; i < r.length; i++) if (r[i] && r[i].key === t) {
-						n = r[i];
-						break;
-					}
-					if (n) {
-						var a = "[[fields." + n.key + "]]", o = e.get("type");
-						if (o === "image" || n.bind === "src") {
-							e.addAttributes({ src: a });
-							try {
-								e.set("src", a);
-							} catch {}
-						} else if (o === "link") {
-							var s = e.components();
-							s && s.length ? s.each(function(e) {
-								(e.is("text") || e.get("type") === "textnode" || e.get("type") === "text") && e.set("content", a);
-							}) : e.components(a);
-						} else {
-							e.set("content", a);
-							try {
-								e.components && e.components().length === 0 && e.components(a);
-							} catch {}
-						}
-					}
-				}
-			}
-			[
+			}), [
 				"text",
 				"link",
 				"image"
@@ -1218,92 +1226,73 @@ async function _(r = u, i = {}) {
 						changeProp: 1
 					}), t.addType(e, { model: { defaults: Object.assign({}, r, { traits: i }) } });
 				} catch {}
-			}), R.on("component:selected", function(t) {
-				t && typeof t.on == "function" && (t.off("change:pbk-dynamic-tag"), t.on("change:pbk-dynamic-tag", function() {
-					e(t, t.get("pbk-dynamic-tag"));
+			}), I.on("component:selected", function(e) {
+				e && typeof e.on == "function" && (e.off("change:pbk-dynamic-tag"), e.on("change:pbk-dynamic-tag", function() {
+					(function(e, t) {
+						if (t) {
+							for (var n = null, i = 0; i < r.length; i++) if (r[i] && r[i].key === t) {
+								n = r[i];
+								break;
+							}
+							if (n) {
+								var a = "[[fields." + n.key + "]]", o = e.get("type");
+								if (o === "image" || n.bind === "src") {
+									e.addAttributes({ src: a });
+									try {
+										e.set("src", a);
+									} catch {}
+								} else if (o === "link") {
+									var s = e.components();
+									s && s.length ? s.each(function(e) {
+										(e.is("text") || e.get("type") === "textnode" || e.get("type") === "text") && e.set("content", a);
+									}) : e.components(a);
+								} else {
+									e.set("content", a);
+									try {
+										e.components && e.components().length === 0 && e.components(a);
+									} catch {}
+								}
+							}
+						}
+					})(e, e.get("pbk-dynamic-tag"));
 				}));
 			});
 		}
-	})(), V(N), A && (typeof R.onReady == "function" ? R.onReady(function() {
-		h(R, A);
-	}) : h(R, A)), j.forEach(function(e) {
+	}(), R(j), O && (typeof I.onReady == "function" ? I.onReady(function() {
+		f(I, O);
+	}) : f(I, O)), k.forEach(function(e) {
 		e.addEventListener("click", function(t) {
 			t.preventDefault();
 			var n = e.getAttribute("data-pbk-locale-tab");
-			n && n !== N && (H(), V(n));
+			n && n !== j && (z(), R(n));
 		});
-	});
-	function U(e, t) {
-		return fetch(e, {
-			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-				"X-CSRF-TOKEN": y || "",
-				Accept: "application/json"
-			},
-			body: JSON.stringify(t)
-		}).then(function(e) {
-			return e.json().then(function(t) {
-				if (!e.ok) throw Error(t && (t.message || t.error) || "HTTP " + e.status);
-				return t;
-			});
-		});
-	}
-	function W() {
-		return l ? (H(), z("Saving…"), U(l, {
-			structure: O,
-			widgetPropsByLocale: {},
-			baseToken: b
-		}).then(function(e) {
-			return e && typeof e.token == "string" && (b = e.token), z("Saved."), !0;
-		}).catch(function(e) {
-			return z(e instanceof Error ? e.message : "Save failed", !0), !1;
-		})) : (z("Save URL missing", !0), Promise.resolve(!1));
-	}
-	function G(e) {
-		o.setAttribute("data-pbk-page-status", e);
-		var t = document.querySelector("[data-pbk-status-badge]");
-		if (t) {
-			t.setAttribute("data-pbk-status-value", e), t.textContent = e === "published" ? v : _;
-			var n = t.getAttribute(e === "published" ? "data-pbk-class-published" : "data-pbk-class-draft");
-			n !== null && (t.className = n);
-		}
-		document.querySelectorAll("[data-pbk-action=\"publish\"]").forEach(function(t) {
-			t.hidden = e === "published";
-		}), document.querySelectorAll("[data-pbk-action=\"unpublish\"]").forEach(function(t) {
-			t.hidden = e !== "published";
-		});
-	}
-	function K() {
-		return d ? W().then(function(e) {
-			if (e) return z("Publishing…"), U(d, {}).then(function(e) {
-				G(typeof e.status == "string" ? e.status : "published"), z("Published.");
-			});
-		}).catch(function(e) {
-			z(e instanceof Error ? e.message : "Publish failed", !0);
-		}) : (z("Publish URL missing", !0), Promise.resolve());
-	}
-	document.querySelectorAll("[data-pbk-action=\"save\"]").forEach(function(e) {
+	}), document.querySelectorAll("[data-pbk-action=\"save\"]").forEach(function(e) {
 		e.addEventListener("click", function() {
-			W();
+			V();
 		});
 	}), document.querySelectorAll("[data-pbk-action=\"publish\"]").forEach(function(e) {
 		e.addEventListener("click", function() {
-			K();
+			p ? V().then(function(e) {
+				if (e) return L("Publishing…"), B(p, {}).then(function(e) {
+					H(typeof e.status == "string" ? e.status : "published"), L("Published.");
+				});
+			}).catch(function(e) {
+				L(e instanceof Error ? e.message : "Publish failed", !0);
+			}) : (L("Publish URL missing", !0), Promise.resolve());
 		});
 	}), document.querySelectorAll("[data-pbk-action=\"unpublish\"]").forEach(function(e) {
 		e.addEventListener("click", function() {
-			g ? (z("Moving to draft…"), U(g, {}).then(function(e) {
-				G(typeof e.status == "string" ? e.status : "draft"), z("Saved as draft. Public /p/… returns 404 until published again.");
+			m ? (L("Moving to draft…"), B(m, {}).then(function(e) {
+				H(typeof e.status == "string" ? e.status : "draft"), L("Saved as draft. Public /p/… returns 404 until published again.");
 			}).catch(function(e) {
-				z(e instanceof Error ? e.message : "Unpublish failed", !0);
-			})) : (z("Unpublish URL missing", !0), Promise.resolve());
+				L(e instanceof Error ? e.message : "Unpublish failed", !0);
+			})) : (L("Unpublish URL missing", !0), Promise.resolve());
 		});
 	});
 }
-function v(e) {
+function h(e) {
 	console.error(e);
 	let t = document.querySelector("[data-pbk-status]");
-	t && p(t, "GrapesJS boot error: " + (e instanceof Error ? e.message : String(e)), !0);
+	t && d(t, "GrapesJS boot error: " + (e instanceof Error ? e.message : String(e)), !0);
 }
-export { _ as boot, g as bootCanvas, h as focusSection, u as importDefault, f as loadGrapesStack, v as reportBootError };
+export { m as boot, p as bootCanvas, f as focusSection, c as importDefault, u as loadGrapesStack, h as reportBootError };
