@@ -96,6 +96,10 @@ stopped with `Environment variables "bool:NAME" are never used`. The variable mu
 in every environment: if it does not, the page that needs it fails with `Environment variable not found` (error 500). Text that
 is not a boolean counts as `false`.
 
+**Check the value of two variables before you deploy. `grapesjs.assets_upload.s3.private`: `0`, `false`, an empty value or a typo
+all mean that new files are publicly readable; until now they were always private. `revisions.max_per_page`: the next save of a
+page deletes its oldest revisions above that number, and they cannot be recovered, so back up the revisions table first.**
+
 | Key | Until now, with an environment variable | From now on |
 | --- | --- | --- |
 | `grapesjs.allow_scripts` | The editor kept `<script>` blocks; the public page followed the variable | The value of the variable in both |

@@ -91,6 +91,7 @@ final class SwitchesKernel extends Kernel
             $container->import(__DIR__ . '/config/' . $this->file . '.yaml');
         }
         $container->services()->set('logger', NullLogger::class);
+        $container->services()->set('app.s3_helper', RecordingS3Helper::class)->public();
     }
 
     protected function configureRoutes(RoutingConfigurator $routes): void

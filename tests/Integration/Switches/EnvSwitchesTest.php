@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Nowo\PageBuilderKitBundle\Tests\Integration\Switches;
 
 use Nowo\PageBuilderKitBundle\Html\PublicHtmlHardener;
+use Nowo\PageBuilderKitBundle\Media\AssetUpload;
 use Nowo\PageBuilderKitBundle\Media\AssetUploadHandler;
 use Nowo\PageBuilderKitBundle\Media\PageBuilderAssetUploadStorageInterface;
 use Nowo\PageBuilderKitBundle\Security\AllowAllPageBuilderKitAccessChecker;
@@ -18,6 +19,7 @@ use Nowo\PageBuilderKitBundle\Service\PageRevisionStore;
 use Nowo\PageBuilderKitBundle\Ui\PageBuilderKitPages;
 use Nowo\PageBuilderKitBundle\Ui\PublicPageOptions;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
@@ -26,6 +28,7 @@ use Symfony\Component\DependencyInjection\Exception\EnvNotFoundException;
 use Symfony\Component\Filesystem\Filesystem;
 
 use function assert;
+use function base64_decode;
 
 /**
  * Options written as `%env(...)%` on a real kernel (compiled and dumped, debug off): the value counts at run time, or the
@@ -114,6 +117,7 @@ final class EnvSwitchesTest extends TestCase
         yield 'grapesjs.twig.canvas_helpers in GrapesJsFrontendConfig' => [['grapesjs' => ['twig' => ['canvas_helpers' => self::SWITCH]]], GrapesJsFrontendConfig::class, 'twigCanvasHelpers'];
         yield 'grapesjs.assets_upload.enabled in AssetUploadHandler' => [['grapesjs' => ['assets_upload' => ['enabled' => self::SWITCH]]], AssetUploadHandler::class, 'enabled'];
         yield 'grapesjs.assets_upload.enabled in GrapesJsFrontendConfig' => [['grapesjs' => ['assets_upload' => ['enabled' => self::SWITCH]]], GrapesJsFrontendConfig::class, 'assetsUploadEnabled'];
+        yield 'grapesjs.assets_upload.s3.private in the S3 storage' => [['grapesjs' => ['assets_upload' => ['enabled' => true, 'storage' => 's3', 's3' => ['helper_service' => 'app.s3_helper', 'private' => self::SWITCH]]]], PageBuilderAssetUploadStorageInterface::class, 'private'];
         yield 'revisions.enabled in PageRevisionStore' => [['revisions' => ['enabled' => self::SWITCH]], PageRevisionStore::class, 'enabled'];
         yield 'revisions.on_save in PageRevisionStore' => [['revisions' => ['on_save' => self::SWITCH]], PageRevisionStore::class, 'onSave'];
         yield 'revisions.on_publish in PageRevisionStore' => [['revisions' => ['on_publish' => self::SWITCH]], PageRevisionStore::class, 'onPublish'];
@@ -139,6 +143,30 @@ final class EnvSwitchesTest extends TestCase
         self::setVariable(null);
         $this->expectException(EnvNotFoundException::class);
         $this->property($config, $service, $property);
+    }
+
+    /**
+     * Only a true value keeps the files of an upload private: an empty value or another text is a public file.
+     */
+    #[TestWith(['1', true])]
+    #[TestWith(['true', true])]
+    #[TestWith(['0', false])]
+    #[TestWith(['false', false])]
+    #[TestWith(['', false])]
+    #[TestWith(['yess', false])]
+    public function testAnUploadToS3IsPrivateOnlyWithATrueVariable(string $value, bool $private): void
+    {
+        self::setVariable($value);
+        $container = $this->container(['grapesjs' => ['assets_upload' => ['enabled' => true, 'storage' => 's3', 's3' => ['helper_service' => 'app.s3_helper', 'private' => self::SWITCH]]]]);
+        $storage   = $container->get(PageBuilderAssetUploadStorageInterface::class);
+        $helper    = $container->get('app.s3_helper');
+        assert($storage instanceof PageBuilderAssetUploadStorageInterface && $helper instanceof RecordingS3Helper);
+        $file = SwitchesKernel::root() . '/pixel.gif';
+        (new Filesystem())->dumpFile($file, base64_decode('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', true));
+
+        $storage->storeUpload(new AssetUpload($file, 'pixel.gif', mimeType: 'image/gif'));
+
+        self::assertSame([$private], $helper->private);
     }
 
     /**

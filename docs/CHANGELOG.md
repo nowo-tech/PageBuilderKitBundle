@@ -64,7 +64,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Options given as an environment variable** follow it at run time: the switches of `grapesjs` (`allow_scripts`,
   `allow_custom_code`, `assets_upload.enabled`, `twig.*` and the editor options), `revisions`, `web_ui.deep_links`,
   `web_ui.list_key_link` and `public.*`, and the numbers `revisions.max_per_page` and `grapesjs.assets_upload.max_bytes`.
-  Before, a switch counted as `true` and a number as `0`.
+  Before, a switch counted as `true` and a number as `0`. Look at two of them before you update:
+  `grapesjs.assets_upload.s3.private` now decides who can read new files, and `revisions.max_per_page` now removes the oldest
+  revisions of a page when it is saved. See [UPGRADING](UPGRADING.md#unreleased).
 
 ### Documentation
 

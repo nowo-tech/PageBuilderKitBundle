@@ -153,6 +153,9 @@ follow the variable at run time. The range of a number is not checked for a vari
 every revision, and `assets_upload.max_bytes` of 0 or less refuses every file. With a variable in
 `grapesjs.assets_upload.enabled` the storage is registered whatever its value, so its options must be valid.
 
+`grapesjs.assets_upload.s3.private` as a variable is `false` (new files are publicly readable) when the text is empty or is not a
+boolean.
+
 `security.allow_unauthenticated` needs a literal value (see [security](#security)). `debug.collector` is read while the container
 is built: a variable there counts as `true` when `kernel.debug` is on.
 
