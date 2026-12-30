@@ -574,7 +574,7 @@ composer update nowo-tech/page-builder-kit-bundle
   `nowo_page_builder_kit.doctrine.mapping_type: xml`: the bundle registers
   `src/Resources/config/doctrine-xml/*.orm.xml` on `doctrine.entity_manager` (or the default manager) instead of the
   attributes. Same tables, columns, indexes and constraints, so `doctrine:migrations:diff` finds nothing.
-- **Deferred to 2.0** (needs a major, see [ARCHITECTURE.md](ARCHITECTURE.md#deferred-to-20)): without
+- **Deferred to 2.0** (needs a major, see [ARCHITECTURE.md](ARCHITECTURE.md#done-in-20)): without
   `doctrine.entity_manager`, `doctrine.transaction: bundle` keeps flushing the manager that maps the entities (your
   default one, REQ-ARCH-001 rule 6). Set `doctrine.entity_manager` (and `transaction: host` for DDD hosts) now if the
   bundle must never commit your pending changes. The deprecated `PageBuilderAssetStorageInterface::store(UploadedFile)`

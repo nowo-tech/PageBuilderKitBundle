@@ -125,7 +125,6 @@ Demo default URL: `http://localhost:8137`.
 - [Installation](docs/INSTALLATION.md)
 - [Configuration](docs/CONFIGURATION.md)
 - [Usage](docs/USAGE.md)
-- [Templates (UiKit page contract)](docs/TEMPLATES.md)
 - [Contributing](docs/CONTRIBUTING.md)
 - [Code of Conduct](CODE_OF_CONDUCT.md)
 - [Changelog](docs/CHANGELOG.md)
@@ -138,6 +137,7 @@ Demo default URL: `http://localhost:8137`.
 
 ### Additional documentation
 
+- [Templates (UiKit page contract)](docs/TEMPLATES.md)
 - [Architecture](docs/ARCHITECTURE.md) — diagrams, ports, SPI, events, standard Symfony and DDD hosts (REQ-ARCH-001)
 - [Widget authors](docs/WIDGET_AUTHORS.md)
 - [Cookbook (packs + templates)](docs/COOKBOOK.md)

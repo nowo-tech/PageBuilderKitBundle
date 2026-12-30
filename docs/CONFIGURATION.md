@@ -334,6 +334,7 @@ bundle's routes. See [CONCURRENCY.md](CONCURRENCY.md) for the codes and the JSON
 | `retry_after` | `null` | Seconds of the `Retry-After` header of a `CONFLICT_001` answer (`CONFLICT_002` never carries it). `null`: follow transaction-doctrine, else 1. |
 | `commit_tracking` | `bundle` | `bundle`: transaction-doctrine's commit-tracking DBAL middleware on the connection of the bundle entities tells `CONFLICT_002` from `CONFLICT_001`. On doctrine/dbal 3 a wrapped `Connection::commit()` returns `null` instead of `true` (the after-commit middleware wraps it too). `off`: no middleware; `CONFLICT_002` then relies on transaction-doctrine's request mark only. |
 
+## html.sanitize
 
 | Key | Default | Description |
 | --- | --- | --- |
