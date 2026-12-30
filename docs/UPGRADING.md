@@ -72,6 +72,45 @@ This document describes how to upgrade **Page Builder Kit Bundle** between relea
 
 ## Unreleased
 
+From **2.2.2**. No database schema change. Nothing to do when these options are unset, literals or a `%parameter%` that holds
+a literal: `security.allow_unauthenticated`, `grapesjs.*`, `revisions.*`, `web_ui.*`, `public.*`.
+
+**`security.allow_unauthenticated` as an environment variable** (`%env(bool:NAME)%`), directly or through a parameter: the
+build now stops with `"nowo_page_builder_kit.security.allow_unauthenticated" must be a literal true or false`. The option counted as
+`true` whatever the variable said, also when `security.access_checker` was set: everybody who reached the admin pages could edit,
+publish and upload.
+Remove the option, or write the value in the environment that needs it:
+
+```yaml
+when@dev:
+    nowo_page_builder_kit:
+        security:
+            allow_unauthenticated: true # local demos only
+```
+
+**Users without the right role get 403 from now on, and visitors go to your login page or get 401.** Check the content that was
+changed in the admin pages while they were open. Clear and warm up the cache of each environment before you deploy.
+
+**These options now follow the variable at run time.** Until now the value was not taken into account, or the build
+stopped with `Environment variables "bool:NAME" are never used`. The variable must exist
+in every environment: if it does not, the page that needs it fails with `Environment variable not found` (error 500). Text that
+is not a boolean counts as `false`.
+
+| Key | Until now, with an environment variable | From now on |
+| --- | --- | --- |
+| `grapesjs.allow_scripts` | The editor kept `<script>` blocks; the public page followed the variable | The value of the variable in both |
+| `grapesjs.allow_custom_code`, `twig.enabled`, `twig.strict_variables`, `twig.canvas_helpers` | `true` | The value of the variable |
+| `grapesjs.assets_upload.enabled` | `true`: the upload and library endpoints were on | The value of the variable; with `false` they answer as when uploads are off |
+| `grapesjs.assets_upload.s3.private` | `true` | The value of the variable: **with `false` new files are publicly readable** |
+| `grapesjs.assets_upload.max_bytes` | `0`: every file was refused as too large | The value of the variable |
+| `grapesjs.enabled`, `compound_examples`, `a11y_helpers`, `show_devices`, `notice_on_unload`, `asset_embed_as_base64`, `block_tokens` | `true` | The value of the variable |
+| `revisions.enabled`, `on_save`, `on_publish` | `true` | The value of the variable: **with `false` no history is stored** |
+| `revisions.max_per_page` | `0`: old revisions were never deleted | The value of the variable: **the next save deletes the oldest revisions above it** |
+| `web_ui.deep_links`, `web_ui.list_key_link`, `public.include_canvas_styles`, `public.grapes_page_title`, `public.field_modal.locale_tabs` | `true` | The value of the variable |
+
+**If `grapesjs.allow_scripts` was a variable set to `false`:** the public page already left `<script>` elements out, but the editor
+stored them. Save the page again to clean the stored document. Then check that nobody sets the variable to `true`.
+
 ## To 2.2.2
 
 From **2.2.1**:

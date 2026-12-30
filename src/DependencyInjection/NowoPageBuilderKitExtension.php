@@ -49,6 +49,7 @@ use Nowo\TransactionDoctrine\PrivateManager\PrivateManagerRegistry;
 use Nowo\TransactionDoctrine\Symfony\Conflict\ConflictResponsePolicy;
 use Nowo\TransactionDoctrine\WriteUnit\CommitLedger;
 use Nowo\TransactionDoctrine\WriteUnit\Dbal\CommitTrackingMiddleware;
+use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\Argument\IteratorArgument;
 use Symfony\Component\DependencyInjection\Argument\TaggedIteratorArgument;
@@ -63,6 +64,7 @@ use Symfony\Component\HttpKernel\KernelEvents;
 
 use function array_key_exists;
 use function is_array;
+use function is_bool;
 use function is_string;
 use function sprintf;
 use function str_ends_with;
@@ -176,6 +178,8 @@ final class NowoPageBuilderKitExtension extends Extension implements PrependExte
         $configuration = new BundleConfiguration();
         $config        = $this->processConfiguration($configuration, $configs);
 
+        self::assertLiteralBooleans(['security.allow_unauthenticated' => $config['security']['allow_unauthenticated']]);
+
         $loader = new YamlFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config'));
         $loader->load('services.yaml');
 
@@ -197,17 +201,17 @@ final class NowoPageBuilderKitExtension extends Extension implements PrependExte
         $container->setParameter('nowo_page_builder_kit.web_ui.layout_template', $config['web_ui']['layout_template']);
         $container->setParameter('nowo_page_builder_kit.web_ui.templates', $config['web_ui']['templates']);
         // 2.2: deep links / embed, content panels, list key link, host canvas assets; public page options.
-        $container->setParameter('nowo_page_builder_kit.web_ui.deep_links', (bool) $config['web_ui']['deep_links']);
+        $container->setParameter('nowo_page_builder_kit.web_ui.deep_links', $config['web_ui']['deep_links']);
         $container->setParameter('nowo_page_builder_kit.web_ui.embed_layout_template', $this->optionalServiceId($config['web_ui']['embed_layout_template']));
         $container->setParameter('nowo_page_builder_kit.web_ui.canvas_assets_template', $config['grapesjs']['loader'] === GrapesJsFrontendConfig::LOADER_HOST
             ? $this->optionalServiceId($config['web_ui']['canvas_assets_template'])
             : null);
         $container->setParameter('nowo_page_builder_kit.web_ui.content_panels', (string) $config['web_ui']['content_panels']);
-        $container->setParameter('nowo_page_builder_kit.web_ui.list_key_link', (bool) $config['web_ui']['list_key_link']);
-        $container->setParameter('nowo_page_builder_kit.public.include_canvas_styles', (bool) $config['public']['include_canvas_styles']);
-        $container->setParameter('nowo_page_builder_kit.public.grapes_page_title', (bool) $config['public']['grapes_page_title']);
+        $container->setParameter('nowo_page_builder_kit.web_ui.list_key_link', $config['web_ui']['list_key_link']);
+        $container->setParameter('nowo_page_builder_kit.public.include_canvas_styles', $config['public']['include_canvas_styles']);
+        $container->setParameter('nowo_page_builder_kit.public.grapes_page_title', $config['public']['grapes_page_title']);
         $container->setParameter('nowo_page_builder_kit.public.html_attributes', $config['public']['html_attributes']);
-        $container->setParameter('nowo_page_builder_kit.public.field_modal.locale_tabs', (bool) $config['public']['field_modal']['locale_tabs']);
+        $container->setParameter('nowo_page_builder_kit.public.field_modal.locale_tabs', $config['public']['field_modal']['locale_tabs']);
         $container->setParameter('nowo_page_builder_kit.grapesjs.locale_layout', (string) $config['grapesjs']['locale_layout']);
         $container->setParameter('nowo_page_builder_kit.seo.site_name', $config['seo']['site_name']);
         $container->setParameter('nowo_page_builder_kit.seo.default_og_image', $config['seo']['default_og_image']);
@@ -234,10 +238,10 @@ final class NowoPageBuilderKitExtension extends Extension implements PrependExte
             ->setArgument('$locales', $config['locales']);
 
         $container->getDefinition(PageRevisionStore::class)
-            ->setArgument('$enabled', (bool) $config['revisions']['enabled'])
-            ->setArgument('$maxPerPage', (int) $config['revisions']['max_per_page'])
-            ->setArgument('$onSave', (bool) $config['revisions']['on_save'])
-            ->setArgument('$onPublish', (bool) $config['revisions']['on_publish']);
+            ->setArgument('$enabled', $config['revisions']['enabled'])
+            ->setArgument('$maxPerPage', $config['revisions']['max_per_page'])
+            ->setArgument('$onSave', $config['revisions']['on_save'])
+            ->setArgument('$onPublish', $config['revisions']['on_publish']);
 
         if ($container->hasDefinition(DocumentService::class)) {
             $container->getDefinition(DocumentService::class)
@@ -251,42 +255,42 @@ final class NowoPageBuilderKitExtension extends Extension implements PrependExte
             ->setArgument('$defaultRobots', (string) $config['seo']['default_robots']);
 
         $container->getDefinition(GrapesDocumentSanitizer::class)
-            ->setArgument('$allowScripts', (bool) $config['grapesjs']['allow_scripts']);
+            ->setArgument('$allowScripts', $config['grapesjs']['allow_scripts']);
 
         $grapesConfig = $config['grapesjs'];
         $container->getDefinition(GrapesJsFrontendConfig::class)
-            ->setArgument('$enabled', (bool) $grapesConfig['enabled'])
+            ->setArgument('$enabled', $grapesConfig['enabled'])
             ->setArgument('$cdnVersion', (string) $grapesConfig['cdn_version'])
             ->setArgument('$moduleBaseUrl', (string) $grapesConfig['module_base_url'])
             ->setArgument('$height', (string) $grapesConfig['height'])
-            ->setArgument('$allowScripts', (bool) $grapesConfig['allow_scripts'])
-            ->setArgument('$allowCustomCode', (bool) $grapesConfig['allow_custom_code'])
-            ->setArgument('$compoundExamples', (bool) $grapesConfig['compound_examples'])
-            ->setArgument('$a11yHelpers', (bool) $grapesConfig['a11y_helpers'])
-            ->setArgument('$showDevices', (bool) $grapesConfig['show_devices'])
-            ->setArgument('$noticeOnUnload', (bool) $grapesConfig['notice_on_unload'])
+            ->setArgument('$allowScripts', $grapesConfig['allow_scripts'])
+            ->setArgument('$allowCustomCode', $grapesConfig['allow_custom_code'])
+            ->setArgument('$compoundExamples', $grapesConfig['compound_examples'])
+            ->setArgument('$a11yHelpers', $grapesConfig['a11y_helpers'])
+            ->setArgument('$showDevices', $grapesConfig['show_devices'])
+            ->setArgument('$noticeOnUnload', $grapesConfig['notice_on_unload'])
             ->setArgument('$cssFramework', self::CANVAS_CSS_FRAMEWORK)
             ->setArgument('$canvasStyles', $grapesConfig['canvas_styles'])
             ->setArgument('$plugins', $grapesConfig['plugins'])
             ->setArgument('$assets', $grapesConfig['assets'])
-            ->setArgument('$assetEmbedAsBase64', (bool) $grapesConfig['asset_embed_as_base64'])
-            ->setArgument('$assetsUploadEnabled', (bool) $grapesConfig['assets_upload']['enabled'])
-            ->setArgument('$twigEnabled', (bool) $grapesConfig['twig']['enabled'])
-            ->setArgument('$twigCanvasHelpers', (bool) $grapesConfig['twig']['canvas_helpers'])
+            ->setArgument('$assetEmbedAsBase64', $grapesConfig['asset_embed_as_base64'])
+            ->setArgument('$assetsUploadEnabled', $grapesConfig['assets_upload']['enabled'])
+            ->setArgument('$twigEnabled', $grapesConfig['twig']['enabled'])
+            ->setArgument('$twigCanvasHelpers', $grapesConfig['twig']['canvas_helpers'])
             ->setArgument('$canvasStylesProvider', $this->optionalServiceId($grapesConfig['canvas_styles_provider']) !== null
                 ? new Reference((string) $grapesConfig['canvas_styles_provider'])
                 : null)
             ->setArgument('$localeLayout', (string) $grapesConfig['locale_layout'])
             ->setArgument('$loader', (string) $grapesConfig['loader'])
-            ->setArgument('$blockTokens', (bool) $grapesConfig['block_tokens'])
+            ->setArgument('$blockTokens', $grapesConfig['block_tokens'])
             ->setArgument('$embedHeight', (string) $grapesConfig['embed_height']);
         $container->setParameter(CanvasStylesProviderPass::PARAMETER, $this->optionalServiceId($grapesConfig['canvas_styles_provider']));
 
         $this->registerAssetUpload($container, $grapesConfig['assets_upload']);
 
         $container->getDefinition(GrapesTwigRenderer::class)
-            ->setArgument('$enabled', (bool) $grapesConfig['twig']['enabled'])
-            ->setArgument('$strictVariables', (bool) $grapesConfig['twig']['strict_variables']);
+            ->setArgument('$enabled', $grapesConfig['twig']['enabled'])
+            ->setArgument('$strictVariables', $grapesConfig['twig']['strict_variables']);
 
         if ($container->hasDefinition(PageRenderProvider::class)) {
             $container->getDefinition(PageRenderProvider::class)
@@ -484,8 +488,9 @@ final class NowoPageBuilderKitExtension extends Extension implements PrependExte
      */
     private function registerAssetUpload(ContainerBuilder $container, array $upload): void
     {
-        $enabled = (bool) $upload['enabled'];
-        $container->setParameter('nowo_page_builder_kit.grapesjs.assets_upload.enabled', $enabled);
+        // An environment variable registers the storage; the handler follows its value at run time.
+        $enabled = $upload['enabled'] !== false;
+        $container->setParameter('nowo_page_builder_kit.grapesjs.assets_upload.enabled', $upload['enabled']);
         $container->setParameter('nowo_page_builder_kit.grapesjs.assets_upload.storage', $upload['storage']);
 
         $storageId = 'nowo_page_builder_kit.asset_storage';
@@ -496,7 +501,7 @@ final class NowoPageBuilderKitExtension extends Extension implements PrependExte
                 ->setAutowired(false)
                 ->setArgument('$directory', (string) $upload['local']['directory'])
                 ->setArgument('$publicPrefix', (string) $upload['local']['public_prefix'])
-                ->setArgument('$maxBytes', (int) $upload['max_bytes'])
+                ->setArgument('$maxBytes', $upload['max_bytes'])
                 ->setArgument('$allowedMimeTypes', $upload['allowed_mime']);
         } else {
             match ($upload['storage']) {
@@ -506,7 +511,7 @@ final class NowoPageBuilderKitExtension extends Extension implements PrependExte
                     ->setAutowired(false)
                     ->setArgument('$directory', (string) $upload['local']['directory'])
                     ->setArgument('$publicPrefix', (string) $upload['local']['public_prefix'])
-                    ->setArgument('$maxBytes', (int) $upload['max_bytes'])
+                    ->setArgument('$maxBytes', $upload['max_bytes'])
                     ->setArgument('$allowedMimeTypes', $upload['allowed_mime']),
             };
         }
@@ -520,7 +525,7 @@ final class NowoPageBuilderKitExtension extends Extension implements PrependExte
         // The only port since 2.0: the host's alias or decorator of it, else the configured storage (AssetStoragePortsPass).
         $container->getDefinition(AssetUploadHandler::class)
             ->setArgument('$storage', new Reference(PageBuilderAssetUploadStorageInterface::class))
-            ->setArgument('$enabled', $enabled);
+            ->setArgument('$enabled', $upload['enabled']);
     }
 
     private function registerCustomAssetStorage(ContainerBuilder $container, string $storageId, ?string $serviceId): void
@@ -552,10 +557,25 @@ final class NowoPageBuilderKitExtension extends Extension implements PrependExte
             ->setAutowired(false)
             ->setArgument('$s3Helper', new Reference($helperId))
             ->setArgument('$folder', (string) $upload['s3']['folder'])
-            ->setArgument('$private', (bool) $upload['s3']['private'])
-            ->setArgument('$maxBytes', (int) $upload['max_bytes'])
+            ->setArgument('$private', $upload['s3']['private'])
+            ->setArgument('$maxBytes', $upload['max_bytes'])
             ->setArgument('$allowedMimeTypes', $upload['allowed_mime'])
             ->setArgument('$publicBaseUrl', $publicBase !== '' ? $publicBase : null);
+    }
+
+    /**
+     * Switches that decide what the container holds: an environment variable is a placeholder string here, so its value is
+     * not known.
+     *
+     * @param array<string, mixed> $switches path below the root key => processed value
+     */
+    private static function assertLiteralBooleans(array $switches): void
+    {
+        foreach ($switches as $path => $value) {
+            if (!is_bool($value)) {
+                throw new InvalidConfigurationException(sprintf('"%s.%s" must be a literal true or false (or a %%parameter%% that holds one): it is read while the container is built, so an environment variable such as "%%env(bool:NAME)%%" cannot change it. To set it per environment, use when@<env> or config/packages/<env>/.', BundleConfiguration::ALIAS, $path));
+            }
+        }
     }
 
     public function getAlias(): string
@@ -576,7 +596,7 @@ final class NowoPageBuilderKitExtension extends Extension implements PrependExte
      */
     private function registerAccessChecker(ContainerBuilder $container, array $security): void
     {
-        if ($security['allow_unauthenticated']) {
+        if ($security['allow_unauthenticated'] === true) {
             $id = 'nowo_page_builder_kit.access_checker.allow_all';
             $container->setDefinition($id, new Definition(AllowAllPageBuilderKitAccessChecker::class));
             $container->setAlias(PageBuilderKitAccessCheckerInterface::class, $id);
@@ -688,7 +708,7 @@ final class NowoPageBuilderKitExtension extends Extension implements PrependExte
             ->setArguments([
                 new Reference(PageBuilderKitTraceInterface::class),
                 (string) $config['web_ui']['path_prefix'],
-                (bool) $config['revisions']['enabled'],
+                $config['revisions']['enabled'],
                 new Reference(PageBuilderKitAccessCheckerInterface::class),
             ])
             // The data_collector tag carries the profiler template / id / priority (no attribute equivalent here).
