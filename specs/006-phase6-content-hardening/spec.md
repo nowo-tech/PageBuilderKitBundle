@@ -3,7 +3,7 @@
 **Package:** `nowo-tech/page-builder-kit-bundle`  
 **Status:** **MVP shipped (unreleased → next minor)**  
 **Depends on:** [Phase 5](../005-content-fields-i18n/spec.md)  
-**Roadmap:** [SPEC-DRIVEN-DEVELOPMENT.md](../../docs/SPEC-DRIVEN-DEVELOPMENT.md#phase-6--content-hardening)
+**Roadmap:** [SPEC-DRIVEN-DEVELOPMENT.md](../../docs/SPEC-DRIVEN-DEVELOPMENT.md#phase-6--content-hardening-mvp-shipped)
 
 ## Overview
 
