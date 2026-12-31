@@ -5,6 +5,7 @@ This document describes how to upgrade **Page Builder Kit Bundle** between relea
 ## Table of contents
 
 - [Unreleased](#unreleased)
+- [To 2.2.3](#to-223)
 - [To 2.2.2](#to-222)
 - [To 2.2.1](#to-221)
 - [To 2.2.0](#to-220)
@@ -71,6 +72,14 @@ This document describes how to upgrade **Page Builder Kit Bundle** between relea
   - [Optional demo](#optional-demo)
 
 ## Unreleased
+
+## To 2.2.3
+
+From **2.2.2**:
+
+```bash
+composer update nowo-tech/page-builder-kit-bundle
+```
 
 From **2.2.2**. No database schema change. Nothing to do when these options are unset, literals or a `%parameter%` that holds
 a literal: `security.allow_unauthenticated`, `grapesjs.*`, `revisions.*`, `web_ui.*`, `public.*`.

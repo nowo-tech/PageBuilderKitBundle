@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## Table of contents
 
 - [[Unreleased]](#unreleased)
+- [[2.2.3] - 2026-12-31](#223---2026-12-31)
 - [[2.2.2] - 2026-12-17](#222---2026-12-17)
 - [[2.2.1] - 2026-12-15](#221---2026-12-15)
 - [[2.2.0] - 2026-12-14](#220---2026-12-14)
@@ -55,18 +56,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.3] - 2026-12-31
+
 ### Fixed
 
 - **`security.allow_unauthenticated` takes a literal value.** It chooses the access checker while the container is
   built, so the value of an environment variable (`%env(bool:NAME)%`) was not taken into account. The build now stops
   with a message that names the option. A literal, or a `%parameter%` that holds a literal, works as before. See
-  [UPGRADING](UPGRADING.md#unreleased).
+  [UPGRADING](UPGRADING.md#to-223).
 - **Options given as an environment variable** follow it at run time: the switches of `grapesjs` (`allow_scripts`,
   `allow_custom_code`, `assets_upload.enabled`, `twig.*` and the editor options), `revisions`, `web_ui.deep_links`,
   `web_ui.list_key_link` and `public.*`, and the numbers `revisions.max_per_page` and `grapesjs.assets_upload.max_bytes`.
   Before, a switch counted as `true` and a number as `0`. Look at two of them before you update:
   `grapesjs.assets_upload.s3.private` now decides who can read new files, and `revisions.max_per_page` now removes the oldest
-  revisions of a page when it is saved. See [UPGRADING](UPGRADING.md#unreleased).
+  revisions of a page when it is saved. See [UPGRADING](UPGRADING.md#to-223).
 
 ### Documentation
 
