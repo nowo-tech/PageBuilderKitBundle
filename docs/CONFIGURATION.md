@@ -6,6 +6,7 @@ All options live under the root key `nowo_page_builder_kit`.
 
 - [Full YAML tree](#full-yaml-tree)
 - [Top-level options](#top-level-options)
+- [Environment variables](#environment-variables)
 - [revisions](#revisions)
 - [debug](#debug)
 - [security](#security)
@@ -145,6 +146,19 @@ PHP default and Flex recipe use `html.sanitize.strategy: allowlist`. Set `none` 
 | `debug` | map | see YAML | Web Profiler DataCollector (dev only). |
 | `grapesjs` | map | see YAML | GrapesJS canvas engine options. |
 
+## Environment variables
+
+The switches and numbers of `grapesjs`, `revisions`, `web_ui` and `public` accept `%env(bool:NAME)%` or `%env(int:NAME)%` and
+follow the variable at run time. The range of a number is not checked for a variable: `revisions.max_per_page` below 1 keeps
+every revision, and `assets_upload.max_bytes` of 0 or less refuses every file. With a variable in
+`grapesjs.assets_upload.enabled` the storage is registered whatever its value, so its options must be valid.
+
+`grapesjs.assets_upload.s3.private` as a variable is `false` (new files are publicly readable) when the text is empty or is not a
+boolean.
+
+`security.allow_unauthenticated` needs a literal value (see [security](#security)). `debug.collector` is read while the container
+is built: a variable there counts as `true` when `kernel.debug` is on.
+
 ## revisions
 
 | Key | Default | Description |
@@ -174,7 +188,7 @@ No HTML/CSS document dumps are collected (size / PII). FrankenPHP-safe via `kern
 | `publish_roles` | `[ROLE_EDITOR]` | Publish / unpublish. Layout editors also pass. Empty list → grants nothing beyond `access_roles` / `layout_roles`. |
 | `templates_roles` | `[ROLE_EDITOR]` | Templates admin. Layout editors also pass. Empty list → grants nothing beyond `access_roles` / `layout_roles`. |
 | `access_checker` | `null` | Optional service id implementing `PageBuilderKitAccessCheckerInterface` (**custom guard**). |
-| `allow_unauthenticated` | `false` | When `true`, registers allow-all checker + guard. Demos only. |
+| `allow_unauthenticated` | `false` | When `true`, registers allow-all checker + guard. Demos only. Configuration file only, literal `true` or `false`, or a `%parameter%` that holds one: it chooses the access checker while the container is built, so `%env(bool:NAME)%` is refused, also when `access_checker` is set. Use `when@dev` or `config/packages/dev/` to set it per environment. |
 
 **Empty lists deny (fail closed).** An empty role list never means "everyone": it grants nothing, and when `access_roles` and every `*_roles` list are empty (with no `access_checker` and `allow_unauthenticated: false`) the container refuses to compile with a `LogicException`. Up to 1.9.1 an empty `*_roles` list granted that capability to every user reaching the admin.
 
